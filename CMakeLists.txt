@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(Lattice VERSION 0.1.2 LANGUAGES CXX)
+project(Lattice VERSION 0.1.3 LANGUAGES CXX)
 option(LATTICE_BUILD_VST3 "Build the staged VST3 instrument" OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
