@@ -2,7 +2,6 @@
 #include "SlowDisk.h"
 #include "engine/Engine.h"
 #include "pluginterfaces/gui/iplugview.h"
-#include <atomic>
 #include <future>
 #include <thread>
 using namespace host;
@@ -20,6 +19,27 @@ static unsigned guardEnd() {
 }
 #endif
 
+// Keep a snapshot pinned through the guarded calls, including on assertion failure.
+class HeldReader {
+    std::promise<void> entered, release;
+    std::thread worker;
+
+  public:
+    explicit HeldReader(auto read)
+        : worker([this, read] {
+              read([this](auto&) {
+                  entered.set_value();
+                  release.get_future().wait();
+              });
+          }) {
+        entered.get_future().wait();
+    }
+    ~HeldReader() {
+        release.set_value();
+        worker.join();
+    }
+};
+
 static void check(IComponent& component, IAudioProcessor& processor, IEditController&) {
     ProcessSetup setup{kRealtime, kSample32, 64, 48000};
     CHECK(processor.setupProcessing(setup) == kResultOk);
@@ -33,15 +53,7 @@ static void check(IComponent& component, IAudioProcessor& processor, IEditContro
     for (int i = 1; i <= 16; ++i)
         CHECK(local.coordinator.submit(edit, 1, i));
     CHECK(!local.coordinator.submit(edit, 1, 17));
-    std::promise<void> ready;
-    std::jthread worker([&](std::stop_token stop) {
-        local.coordinator.save([&](auto&) {
-            ready.set_value();
-            while (!stop.stop_requested())
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        });
-    });
-    ready.get_future().wait();
+    HeldReader reader([&](auto hold) { local.coordinator.save(hold); });
     guardBegin();
     local.process({}, 64, {}, {});
     auto start = processor.setProcessing(true);
@@ -123,15 +135,7 @@ static void stress() {
     for (int i = 1; i < 6; ++i)
         CHECK(e.activity.starts[i] == 1);
     e.pool.offer(2, e.pool.store(sample()));
-    std::promise<void> stalled;
-    std::jthread reader([&](std::stop_token stop) {
-        e.coordinator.editor([&](auto&) {
-            stalled.set_value();
-            while (!stop.stop_requested())
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        });
-    });
-    stalled.get_future().wait();
+    HeldReader reader([&](auto hold) { e.coordinator.editor(hold); });
     for (int i = 1; i <= 16; ++i)
         CHECK(e.select({}, 2, i, 9000 + i));
     CHECK(!e.select({}, 2, 17));
