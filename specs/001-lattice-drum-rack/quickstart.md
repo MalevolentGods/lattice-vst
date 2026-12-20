@@ -122,4 +122,10 @@ example `git push --atomic origin HEAD "v$(cz version --project)"`.
 The [workflow](../../.github/workflows/release.yml) checks tag consistency,
 builds and tests macOS arm64 and Windows x64 in Release mode, and uploads
 [paired archives and checksums](../../tools/CI-BUILD.md) as Actions artifacts.
-Artifact access follows repository permissions. No GitHub Release is published.
+After both platforms pass, the publish job verifies each pair and creates a
+[GitHub Release](https://github.com/MalevolentGods/lattice-vst/releases)
+with four archives and one combined `SHA256SUMS`. Only this job gets write
+access. If a tag has moved or a release already exists, publication fails
+without replacing existing assets. Releases follow repository visibility.
+Review [distribution requirements](../../THIRD_PARTY_NOTICES.md) before
+making the repository public.

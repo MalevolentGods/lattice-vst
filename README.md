@@ -8,7 +8,7 @@ Drag a point across a rhythm map to change the beat, or give the kick, snare and
 
 ## Install the preview
 
-If you have repository access, open the [v0.1.1 preview build](https://github.com/MalevolentGods/lattice-vst/actions/runs/50581941241) and download the artifact for your platform under **Artifacts**. Unpack it, then extract the archive whose name ends in `macos-arm64.tar.gz` or `windows-x64.zip`.
+Open the [latest GitHub release](https://github.com/MalevolentGods/lattice-vst/releases/latest) with your repository account. Under **Assets**, download the file ending in `macos-arm64.tar.gz` or `windows-x64.zip`. Verify it against `SHA256SUMS`, then extract it. The matching `-source.tar.gz` archive contains the dependencies and build records for that platform.
 
 Close your DAW and copy the entire `Lattice.vst3` bundle into the folder for your system.
 
