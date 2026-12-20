@@ -106,3 +106,20 @@ python3 tools/package.py --build build/package --codec-log build/prepare.log
 ```
 
 Check the paired archives under `dist/<revision-prefix>` using the [offline rebuild instructions](../../tools/REBUILD.md). The package tool targets this Mac configuration. Windows validation builds stay in the test workspace.
+
+### Tagged builds
+
+The VST3 publisher is **Malevolent Gods**. Install Python Commitizen with
+`python -m pip install -r tools/requirements-release.txt` in a virtual
+environment. Use conventional commits. From a clean release branch, run
+`cz bump --check-consistency --increment PATCH` (or MINOR or MAJOR).
+This commits the version in .cz.toml and CMakeLists.txt and creates a local
+`vMAJOR.MINOR.PATCH` tag. CMake supplies the version to both VST3 classes,
+the macOS plist and the Windows version resource.
+
+Review the bump, then push the branch and its specific tag together, for
+example `git push --atomic origin HEAD "v$(cz version --project)"`.
+The [workflow](../../.github/workflows/release.yml) checks tag consistency,
+builds and tests macOS arm64 and Windows x64 in Release mode, and uploads
+[paired archives and checksums](../../tools/CI-BUILD.md) as Actions artifacts.
+Artifact access follows repository permissions. No GitHub Release is published.
