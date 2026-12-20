@@ -96,6 +96,33 @@ void Surface::drawSlot(Paint& g, int i) {
                13);
     }
 }
+void Surface::browseDown(CPoint pos, bool keyboard) {
+    auto [x, y] = pos;
+    panelIndex = 0;
+    int item = samples.index(x, y);
+    if (item >= 0) {
+        if (size_t(item) < samples.directories)
+            samples.open(samples.files[item]);
+        else if (relinkSlot >= 0) {
+            if (!ctl.rack(5, relinkSlot, utf8(samples.files[item])))
+                routeError = "Relink busy. Try again.";
+            relinkSlot = -1;
+            browsing = false;
+        } else if (keyboard)
+            keyboardFile = item;
+        else
+            fileDrag = item;
+    } else if (y >= 94 && y <= 128) {
+        if (x >= 36 && x <= 110)
+            samples.open(samples.folder.parent_path());
+        if (x >= 728 && x <= 811 && samples.page)
+            --samples.page;
+        if (x >= 882 && x <= 953 && (samples.page + 1) * 12 < samples.files.size())
+            ++samples.page;
+        if (x >= 966)
+            browsing = false;
+    }
+}
 void Surface::drawFiles(Paint& g) {
     g.box({24, 86, 1056, 412}, panel);
     g.button({36, 94, 110, 128}, "Up");
@@ -144,6 +171,8 @@ void Surface::draw(CDrawContext* c) {
     g.text(
         {24, 726, 758, 755},
         ctl.invalidState ? "Invalid or unsupported project state. Previous settings retained."
+        : browsing && keyboardFile >= 0
+            ? "Choose a sample slot with Tab or arrows, then Enter to load. Esc cancels."
         : browsing && relinkSlot >= 0 ? "Select a file to relink slot " +
                                             std::to_string(relinkSlot + 1) + " or choose Done to cancel."
         : !routeError.empty()         ? routeError
@@ -156,6 +185,7 @@ void Surface::draw(CDrawContext* c) {
     drawFocus(g);
     if (assignment.target)
         drawAssignment(g);
+    drawPanelFocus(g);
     setDirty(false);
 }
 void Surface::value(int id, double x) {
@@ -166,7 +196,12 @@ void Surface::value(int id, double x) {
     invalid();
 }
 void Surface::onMouseDownEvent(MouseDownEvent& e) {
-    if (e.buttonState.isRight() && !settings && !browsing && menu.tab < 0) {
+    if (e.buttonState.isLeft() || e.buttonState.isRight()) {
+        getFrame()->setFocusView(this);
+        panelIndex = 0;
+        keyboardFile = -1;
+    }
+    if (e.buttonState.isRight() && !assignment.target && !settings && !browsing && menu.tab < 0) {
         openAssignment(target(e.mousePosition));
         e.consumed = true;
         return;
@@ -207,27 +242,7 @@ void Surface::onMouseDownEvent(MouseDownEvent& e) {
         return;
     }
     if (browsing && y >= 86 && y < 413) {
-        int item = samples.index(x, y);
-        if (item >= 0) {
-            if (size_t(item) < samples.directories)
-                samples.open(samples.files[item]);
-            else if (relinkSlot >= 0) {
-                if (!ctl.rack(5, relinkSlot, utf8(samples.files[item])))
-                    routeError = "Relink busy. Try again.";
-                relinkSlot = -1;
-                browsing = false;
-            } else
-                fileDrag = item;
-        } else if (y >= 94 && y <= 128) {
-            if (x >= 36 && x <= 110)
-                samples.open(samples.folder.parent_path());
-            if (x >= 728 && x <= 811 && samples.page)
-                --samples.page;
-            if (x >= 882 && x <= 953 && (samples.page + 1) * 12 < samples.files.size())
-                ++samples.page;
-            if (x >= 966)
-                browsing = false;
-        }
+        browseDown(down, false);
         invalid();
         e.consumed = true;
         return;
@@ -295,7 +310,6 @@ void Surface::onMouseDownEvent(MouseDownEvent& e) {
     }
     if (!id)
         return;
-    getFrame()->setFocusView(this);
     if (id > 0)
         focus = id;
     drag = id;
@@ -444,6 +458,12 @@ class Editor final : public Steinberg::Vst::VSTGUIEditor,
         if (surface && message == CVSTGUITimer::kMsgTimer)
             surface->refresh(false);
         return VSTGUIEditor::notify(sender, message);
+    }
+    Steinberg::tresult PLUGIN_API onFocus(Steinberg::TBool state) override {
+        if (!frame)
+            return Steinberg::kResultFalse;
+        frame->onActivate(state != 0);
+        return Steinberg::kResultOk;
     }
     void PLUGIN_API close() override {
         if (surface)

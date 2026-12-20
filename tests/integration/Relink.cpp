@@ -39,6 +39,12 @@ void test() {
     hit(false);
     CHECK(w.relink(0, utf8(dir / "moved.wav")));
     w.wait();
+    CHECK(e.pool.staged(0));
+    w.cancel(0);
+    hit(false);
+    CHECK(w.state().slots[0].status == "Missing");
+    CHECK(w.relink(0, utf8(dir / "moved.wav")));
+    w.wait();
     CHECK(w.project().samples[0] == original);
     hit(true);
     CHECK(w.project().samples[0]->path == utf8(dir / "moved.wav"));
@@ -63,6 +69,14 @@ void test() {
     CHECK(w.relink(0, utf8(file)));
     w.wait();
     hit(false);
+    CHECK(w.approve(0));
+    w.wait();
+    CHECK(e.pool.staged(0));
+    w.cancel(0);
+    hit(false);
+    CHECK(w.project().samples[0] == original);
+    CHECK(w.relink(0, utf8(file)));
+    w.wait();
     CHECK(w.approve(0));
     w.wait();
     hit(true);

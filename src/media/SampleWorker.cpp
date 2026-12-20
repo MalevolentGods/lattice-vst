@@ -45,6 +45,7 @@ bool SampleWorker::drop(int i, const std::vector<std::string>& paths) {
         errors[i] = "Drop one local file";
         return false;
     }
+    engine.pool.withdrawSample(i);
     uint64_t generation{};
     engine.coordinator.editor([&](auto& s) { generation = s.generation; });
     loading[i] = true;

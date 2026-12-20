@@ -396,6 +396,7 @@ tresult PLUGIN_API Controller::notify(IMessage* m) {
     sequence = seq;
     request = id;
     number(a, "effective", effective);
+    number(a, "ack", routeAck);
     for (auto p : lattice::parameters)
         setParamNormalized(p.id, get(display, p.id));
     if (loaded && componentHandler)

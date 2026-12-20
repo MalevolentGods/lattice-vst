@@ -52,7 +52,7 @@ struct Controller final : EditController, IMidiMapping {
     bool routing(Output, int, Send);
     bool rack(int, int, const std::string& path = {});
     IPlugView* PLUGIN_API createView(FIDString) override;
-    int64 generation{}, sequence{-1}, request{}, effective{};
+    int64 generation{}, sequence{-1}, request{}, effective{}, routeAck{};
     tresult PLUGIN_API notify(IMessage*) override;
     tresult refresh(int64);
 };

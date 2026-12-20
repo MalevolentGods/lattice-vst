@@ -41,3 +41,12 @@ if(APPLE AND LATTICE_BUILD_VST3)
     add_executable(callback_timing EXCLUDE_FROM_ALL ../tools/host/Timing.cpp)
     target_link_libraries(callback_timing PRIVATE lattice_host slow_disk)
 endif()
+
+if(LATTICE_BUILD_VST3)
+    # Keep keyboard navigation out of the developer's real sample folders.
+    set(keyboard_home "${CMAKE_CURRENT_BINARY_DIR}/keyboard-home")
+    file(MAKE_DIRECTORY "${keyboard_home}/Music")
+    configure_file(fixtures/media/1-int.wav "${keyboard_home}/Music/1-int.wav" COPYONLY)
+    set_property(TEST module_replay APPEND PROPERTY ENVIRONMENT
+        "HOME=${keyboard_home}" "USERPROFILE=${keyboard_home}" "LATTICE_KEYBOARD_FIXTURE=1")
+endif()

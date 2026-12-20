@@ -381,7 +381,86 @@ static void recall(IComponent& c, IAudioProcessor& proc, IEditController& ctl) {
     c.setActive(false);
 }
 
+#include "pluginterfaces/base/keycodes.h"
+static void keyboard(IComponent& c, IAudioProcessor& proc, IEditController& ctl) {
+    ProcessSetup setup{kRealtime, kSample32, 64, 48000};
+    CHECK(proc.setupProcessing(setup) == kResultOk && c.setActive(true) == kResultOk);
+    CHECK(proc.setProcessing(true) == kResultOk);
+    auto parent = makeParent();
+    auto view = owned(ctl.createView(ViewType::kEditor));
+#ifdef _WIN32
+    auto type = kPlatformTypeHWND;
+#else
+    auto type = kPlatformTypeNSView;
+#endif
+    CHECK(view->attached(parent, type) == kResultOk);
+    CHECK(view->onFocus(true) == kResultOk);
+    auto key = [&](int k, int mods = 0) {
+        if (view->onKeyDown(0, k, mods) != kResultTrue)
+            throw std::runtime_error("Unhandled editor key " + std::to_string(k));
+    };
+    auto letter = [&](char ch) { CHECK(view->onKeyDown(ch, 0, 0) == kResultTrue); };
+    auto snapshot = [&] {
+        Block b;
+        b.context({.playing = false});
+        CHECK(proc.process(b.data) == kResultOk);
+        MemoryStream saved;
+        CHECK(c.getState(&saved) == kResultOk);
+        lattice::Project p;
+        CHECK(lattice::parse({saved.getData(), size_t(saved.getSize())}, p));
+        return p;
+    };
+    // Bypass, mode, then Map X. Assign channel 2 / CC 11 and clear it.
+    key(KEY_TAB);
+    key(KEY_TAB);
+    key(KEY_TAB);
+    letter('m');
+    key(KEY_UP);
+    key(KEY_TAB);
+    key(KEY_UP, kShiftKey);
+    key(KEY_TAB);
+    key(KEY_RETURN);
+    auto mapped = snapshot().value;
+    CHECK(mapped.mapped(11));
+    CHECK(mapped.assignments[0] == lattice::Assignment{11, 2, 11});
+    letter('m');
+    key(KEY_TAB, kShiftKey);
+    key(KEY_TAB, kShiftKey);
+    key(KEY_RETURN);
+    CHECK(!snapshot().value.mapped(11));
+    letter('r');
+    key(KEY_TAB);
+    key(KEY_UP);
+    key(KEY_UP);
+    CHECK(snapshot().value.slots[0].send.channel == 12);
+    key(KEY_ESCAPE);
+    letter('b');
+    if (std::getenv("LATTICE_KEYBOARD_FIXTURE")) {
+        key(KEY_RETURN); // Select the single file, then choose the second slot.
+        key(KEY_TAB);
+        key(KEY_RETURN);
+        auto kit = snapshot();
+        for (int i = 0; i < 200 && !kit.samples[1]; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            kit = snapshot();
+        }
+        CHECK(!kit.samples[0] && kit.samples[1] && kit.samples[1]->name == "1-int.wav");
+    }
+    key(KEY_TAB, kShiftKey); // Done
+    key(KEY_RETURN);
+    letter('p');
+    key(KEY_DOWN);
+    key(KEY_RETURN);
+    CHECK(snapshot().name == "Four Corners");
+    CHECK(view->removed() == kResultOk);
+    closeParent(parent);
+    proc.setProcessing(false);
+    c.setActive(false);
+}
+
 void test() {
+    if (std::getenv("LATTICE_NATIVE_VIEW"))
+        visit(keyboard);
     visit(recall);
     visit(performance);
     visit(presets);

@@ -46,15 +46,17 @@ void Surface::drawPresets(Paint& g) {
 }
 void Surface::presetTab(int tab) {
     if (nameField) {
-        getFrame()->setFocusView(nullptr);
+        getFrame()->setFocusView(this);
         getFrame()->removeView(nameField);
         nameField = nullptr;
     }
+    panelIndex = 0;
     menu.cancel();
     menu.tab = tab;
     menu.start = 0;
     if (tab < 0)
         return;
+    settings = false;
     browsing = false;
     menu.entries = Library{}.list(menu.feedback);
     if (tab == 2) {
@@ -99,7 +101,7 @@ bool Surface::presetDown(CPoint pos) {
             return true;
         }
         if (y >= 207 && y < 245 && x >= 717 && x <= 826) {
-            getFrame()->setFocusView(nullptr);
+            getFrame()->setFocusView(this);
             auto name = cleanName(nameField->getText().getString());
             if (name.empty()) {
                 menu.cancel();

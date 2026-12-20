@@ -39,6 +39,12 @@ class Surface final : public CView, public Lights {
 
   private:
     Menu menu;
+    int panelIndex{};
+    int keyboardFile = -1;
+    std::vector<CRect> panelTargets() const;
+    void drawPanelFocus(Paint&);
+    bool panelKey(KeyboardEvent&);
+    void browseDown(CPoint, bool keyboard);
     int focus{}, selected = -1;
     Assignment assignment{}, previousCC{};
     bool assigned{};
@@ -56,6 +62,15 @@ class Surface final : public CView, public Lights {
     bool settings{};
     int routeSlot = -1, routeField{};
     Send original, candidate;
+    struct PendingSend {
+        Steinberg::int64 generation{}, request{};
+        Send value;
+    };
+    std::array<PendingSend, 6> pendingSends{};
+    Send routeValue(int slot) const;
+    void adjustRoute(int delta);
+    void commitRoute();
+    void adjustAssignment(int field, int delta);
     std::string routeError;
     bool routeDown(CPoint);
     void routeMove(CPoint);

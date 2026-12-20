@@ -45,6 +45,12 @@ Choose **MIDI only** to drive another instrument, or **Both** to layer it with y
 
 To control a dial from hardware, right-click it and assign a MIDI channel and CC number. Your DAW must support VST3 controller mapping.
 
+## Keyboard shortcuts
+
+With the editor focused, press **P** for presets, **B** to browse samples or **R** for MIDI routing. Use **Tab** and **Shift+Tab** to move the gold underline. Press **Enter** to select an item or **Esc** to close the panel. In the browser, select a file, then choose a slot and press **Enter** to load it.
+
+To map a control, use **Tab** to focus it and press **M**. Adjust the channel and CC with the arrow keys, then tab to **Assign** or **Clear** and press **Enter**. Hold **Shift** while adjusting a number in either MIDI panel to change it by ten.
+
 ## Troubleshooting
 
 - **Preview works but the beat is silent.** Start the DAW transport and check that **Bypass** is off. Incoming MIDI notes don’t trigger the rack. In OpenStudio, keep a clip on the timeline so playback continues.

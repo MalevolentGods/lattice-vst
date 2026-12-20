@@ -2,6 +2,13 @@
 #include "editor/Surface.h"
 #include <cmath>
 namespace lattice::ui {
+// Multiple key repeats may arrive before the next audio callback or snapshot.
+Send Surface::routeValue(int slot) const {
+    const auto& pending = pendingSends[slot];
+    return pending.generation == ctl.generation && pending.request > ctl.routeAck
+               ? pending.value
+               : ctl.display.slots[slot].send;
+}
 void Surface::drawSettings(Paint& g) {
     g.box({24, 86, 1056, 413}, panel);
     g.text({47, 96, 255, 136}, "MIDI SETTINGS", gold, 16, true);
@@ -10,7 +17,7 @@ void Surface::drawSettings(Paint& g) {
     g.button({944, 96, 1031, 132}, "Done", true);
     for (int i = 0; i < 6; ++i) {
         double y = 147 + 41 * i;
-        auto s = i == routeSlot ? candidate : ctl.display.slots[i].send;
+        auto s = i == routeSlot ? candidate : routeValue(i);
         g.dot({52, y + 17}, 4, colors[i % 3]);
         g.text({66, y, 256, y + 34}, role(i, ctl.display.pattern.mode), colors[i % 3], 14, true);
         g.text({259, y, 424, y + 34}, ctl.names[i].empty() ? "Empty" : ctl.names[i], soft, 13);
@@ -46,14 +53,16 @@ bool Surface::routeDown(CPoint point) {
         return true;
     routeSlot = i;
     routeField = field;
-    candidate = original = ctl.display.slots[i].send;
+    candidate = original = routeValue(i);
     if (!routeField)
         candidate.enabled = !candidate.enabled;
     routeError.clear();
     return true;
 }
 void Surface::routeMove(CPoint pos) {
-    int delta = int(std::round((down.y - pos.y + pos.x - down.x) / 2));
+    adjustRoute(int(std::round((down.y - pos.y + pos.x - down.x) / 2)));
+}
+void Surface::adjustRoute(int delta) {
     if (routeField == 1)
         candidate.channel = std::clamp(original.channel + delta, 1, 16);
     if (routeField == 2)
@@ -64,8 +73,13 @@ void Surface::routeMove(CPoint pos) {
 }
 void Surface::routeUp(CPoint pos) {
     routeMove(pos);
+    commitRoute();
+}
+void Surface::commitRoute() {
     int slot = std::exchange(routeSlot, -1);
     auto copy = ctl.display;
+    for (int i = 0; i < 6; ++i)
+        copy.slots[i].send = routeValue(i);
     if (!route(copy, slot, candidate)) {
         for (auto& other : copy.slots)
             if (other.id != slot + 1 && other.send.enabled && other.send.channel == candidate.channel &&
@@ -74,6 +88,8 @@ void Surface::routeUp(CPoint pos) {
                              " already sends this note. Change the channel or note.";
     } else if (!ctl.routing(copy.output, slot, candidate))
         routeError = "Route rejected. Check the destination and retry.";
+    else
+        pendingSends[slot] = {ctl.generation, ctl.nextId, candidate};
     invalid();
 }
 } // namespace lattice::ui

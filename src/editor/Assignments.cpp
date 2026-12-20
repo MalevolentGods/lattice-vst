@@ -3,6 +3,8 @@ namespace lattice::ui {
 void Surface::openAssignment(int id) {
     if (!id || id == 1)
         return;
+    panelIndex = 0;
+    digits.clear();
     assignment = {id, 1, 1};
     for (auto a : ctl.display.assignments)
         if (a.target == id)
@@ -37,14 +39,18 @@ void Surface::drawAssignment(Paint& g) {
     g.text({242, 265, 826, 299}, "Requires host MIDI mapping support. Hold Shift for steps of ten.",
            soft);
 }
+void Surface::adjustAssignment(int field, int delta) {
+    int& value = field ? assignment.cc : assignment.channel;
+    value = std::clamp(value + delta, field ? 0 : 1, field ? 119 : 16);
+}
 void Surface::assignDown(CPoint pos, bool fast) {
     auto [x, y] = pos;
     if (y >= 146 && y < 182) {
         for (int i = 0; i < 2; ++i) {
             auto dx = x - 242 - i * 284;
             int step = dx >= 0 && dx < 42 ? -1 : dx >= 204 && dx < 246 ? 1 : 0;
-            int& v = i ? assignment.cc : assignment.channel;
-            v = std::clamp(v + step * (fast ? 10 : 1), i ? 0 : 1, i ? 119 : 16);
+            if (step)
+                adjustAssignment(i, step * (fast ? 10 : 1));
         }
     }
     if (y >= 223 && y < 260) {

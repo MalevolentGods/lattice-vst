@@ -38,6 +38,7 @@ void SampleWorker::cancel(int i) {
     std::lock_guard lock(mutex);
     if (i < 0 || i >= 6 || recalling || engine.restoring())
         return;
+    engine.pool.withdrawSample(i);
     ++epochs[i];
     loading[i] = false;
     jobs[i].reset();

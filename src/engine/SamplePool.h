@@ -47,6 +47,12 @@ class SamplePool {
             slots[id - 1].pins.fetch_sub(1, std::memory_order_release);
     }
     void offer(int slot, uint64_t id) { release(pending[slot].exchange(id)); }
+    // Publishers are serialized by the worker mutex. Only take() can win this race.
+    void withdrawSample(int slot) {
+        auto id = pending[slot].load();
+        if (id && id != clear && pending[slot].compare_exchange_strong(id, 0))
+            release(id);
+    }
     bool staged(int slot) const {
         auto id = pending[slot].load();
         return id && id != clear;
