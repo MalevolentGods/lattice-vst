@@ -1,9 +1,10 @@
+import tarfile
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import package
-from release import check_version, stage_assets
+from release import check_version, stage_assets, add_build_records
 
 
 class Versions(unittest.TestCase):
@@ -35,6 +36,19 @@ class ReleaseAssets(unittest.TestCase):
             (folder / 'SHA256SUMS').write_text(package.sums(folder, names), newline='\r\n')
             self.names.extend(names)
         self.source = folder / names[1]
+
+    def test_windows_resource_with_objects(self):
+        folder = self.root / 'CMakeFiles/Lattice.dir'
+        folder.mkdir(parents=True)
+        for name in ('Lattice.rc.res', 'Processor.cpp.obj', 'unused.pdb'):
+            (folder / name).write_bytes(b'test')
+        path = self.root / 'records.tar'
+        with tarfile.open(path, 'w') as tar:
+            add_build_records(tar, self.root)
+        with tarfile.open(path) as tar:
+            self.assertCountEqual(tar.getnames(), [
+                'records/build/CMakeFiles/Lattice.dir/Lattice.rc.res',
+                'records/build/CMakeFiles/Lattice.dir/Processor.cpp.obj'])
 
     def test_combined_manifest(self):
         stage_assets('v1.2.3', self.root, self.out)

@@ -13,4 +13,4 @@ Copy the entire `Lattice.vst3` bundle into your VST3 folder and rescan plug-ins 
 
 Check the downloads against `SHA256SUMS`. For the complete rebuild inputs, download the matching platform archive ending in `-source.tar.gz` and follow `tools/REBUILD.md` in the binary archive. GitHub's automatic source snapshots omit the locked dependencies and build records.
 
-Lattice includes code from [FFmpeg](https://ffmpeg.org/) under the [LGPL v3 or later](https://www.gnu.org/licenses/lgpl-3.0.html). The distribution review for this preview is still open. See `THIRD_PARTY_NOTICES.md` in the archives.
+Lattice includes code from [FFmpeg](https://ffmpeg.org/) under the [LGPL v3 or later](https://www.gnu.org/licenses/lgpl-3.0.html). The matching platform source package includes FFmpeg source, build records and relinkable objects. See `THIRD_PARTY_NOTICES.md` and `tools/REBUILD.md` in the binary archive.

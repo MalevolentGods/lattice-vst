@@ -1,5 +1,13 @@
 # Lattice source and redistribution inventory
 
+Lattice statically links FFmpeg 8.1.4 under the GNU Lesser General Public
+License v3 or later. The binary archive includes both license texts under
+`licenses/ffmpeg`. Get the matching platform `-source.tar.gz` from the
+same release for FFmpeg source and relinkable application objects.
+See `tools/REBUILD.md` in the binary archive for instructions.
+
+## Source inventory
+
 Audited 2026-12-19. [The input lock](cmake/inputs.json) records source URLs,
 SHA-256 file digests, SDK commits, complete Git trees and submodule notice hashes.
 The SDK tutorials and documentation stay in the checkout and out of the plug-in.
@@ -49,6 +57,11 @@ The plug-in accepts PCM WAV, FLAC and MP3. The static FFmpeg build excludes
 the AAC decoder, parser and demuxer and the MOV demuxer used for M4A.
 The complete upstream FFmpeg source archive still contains disabled code.
 AAC and M4A test files exercise rejection and recovery of older projects.
+
+The v0.1.3 FFmpeg technical review passed on macOS arm64 and Windows x64.
+Both platforms loaded and tested a build relinked with modified FFmpeg.
+Windows required regenerating one resource from the supplied template.
+This finding applies to those paired downloads only.
 
 ## Local preview review, 2026-12-19
 
