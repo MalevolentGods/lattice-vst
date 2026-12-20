@@ -52,7 +52,7 @@ def sdk():
     lock = LOCK['sdk']
 
     def git(*args, cwd=folder):
-        return subprocess.check_output(['git', '-c', 'core.autocrlf=false', *args],
+        return subprocess.check_output(['git', '-c', 'core.autocrlf=false', '-c', 'core.eol=lf', *args],
                                        cwd=cwd, text=True).strip()
 
     if not folder.exists():
