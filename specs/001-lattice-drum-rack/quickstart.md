@@ -1,6 +1,6 @@
 # Lattice validation quickstart
 
-These are the build and test interfaces to deliver during implementation. This planning revision has no CMake project, binaries or test runners. Run commands from the repository root once the corresponding targets exist. The [plan](plan.md) distinguishes routine checks from feature acceptance.
+Run from the repository root. See the [release review](evidence/release.md) for verified results and open acceptance checks.
 
 ## 1. Core on either system
 
@@ -21,17 +21,22 @@ Expect zero failures. For a change, first run a focused case with `-R <case>` an
 
 ## 2. Full build and targeted boundaries
 
-Run general checks locally on this Mac. Use Zeus for Windows builds and Windows-specific checks. Also install Git, Python 3.11+, an internet connection for initial source preparation and native build tools for the pinned libraries. On Windows add MSYS2 with make, diffutils and NASM on the build path from the x64 developer shell. The preparation helper must verify pinned inputs, build private codecs, and use cached inputs for repeat runs. The plug-in needs no system FFmpeg.
+Run general checks locally on this Mac. Use Zeus for Windows builds and Windows-specific checks. Also install Git, Python 3.11+, an internet connection for initial source preparation and native build tools for the pinned libraries. On Windows add MSYS2 with make, diffutils and NASM on the build path from the x64 developer shell. The preparation helper verifies pinned inputs and builds and caches private codecs. Keep the first preparation log for local packaging. The plug-in needs no system FFmpeg.
 
 ```sh
-python3 tools/prepare.py --locked
+mkdir -p build
+python3 tools/prepare.py --locked >build/prepare.log 2>&1
+python3 tools/test_prepare.py
+python3 tools/reference/test_generate.py
+python3 tools/reference/generate.py
+python3 tools/reference/compile_bank.py --check
 cmake -S . -B build/full -DLATTICE_BUILD_VST3=ON -DCMAKE_BUILD_TYPE=Release
 cmake --build build/full --config Release
 ctest --test-dir build/full -C Release -L core --no-tests=error --output-on-failure
 ctest --test-dir build/full -C Release -L integration --no-tests=error --output-on-failure
 ```
 
-Use `py -3` in place of `python3` on Windows. Expect `build/full/scan/Lattice.vst3` and fixture audio under `build/full/fixtures`. A missing required fixture is a failure. The integration label covers these targeted boundaries, which can also run individually with `-R`.
+Use `py -3` in place of `python3` on Windows and `if not exist build mkdir build` in cmd. Use `-G Ninja` with the x64 toolchain. Preserve the initial codec build log on repeat runs by omitting the redirection. Expect `build/full/scan/Lattice.vst3` and fixture audio under `build/full/fixtures`. A missing required fixture is a failure. The integration label covers these targeted boundaries, which can also run individually with `-R`.
 
 | Case | Check |
 |---|---|
@@ -40,6 +45,28 @@ Use `py -3` in place of `python3` on Windows. Expect `build/full/scan/Lattice.vs
 | `media_import` | SC-010 checks mono and stereo across all [media cases](contracts/storage.md), including both AAC containers, audition, pitch, sequenced playback and reopen. Include 30 s and one extra frame, damaged data, renamed unsupported media, multiple files and stale replacements. |
 | `state_roundtrip` | SC-005 compares saved settings and events with fixtures from both platforms. Reject truncated, duplicate-route and future state without mutations. Reopen with missing and changed contents. Exercise [concurrent saves](contracts/storage.md#project-save) with occupied readers and no subsequent callback. Include the previous released version when available. |
 | `preset_roundtrip` | SC-008 and SC-009 compare eight bars after restart with a different kit. Exercise cancel, confirmed overwrite, failed write, malformed load, and a reopened song after deleting its preset. Assert no file references or audio in either preset type. |
+
+### Install and play
+
+Scan `build/full/scan` directly or copy the complete bundle into `~/Library/Audio/Plug-Ins/VST3` on Mac or `C:\Program Files\Common Files\VST3` on Windows. Close the host before replacing a build. Rescan and insert Lattice on an instrument track. The Mac build uses local ad hoc signing.
+
+Choose **Audio only** and **Browse samples**. Drag one local mono or stereo WAV, FLAC, MP3, AAC/ADTS or AAC/M4A file per slot, up to 30 seconds. The browser starts in Music. For stopped local audition use **Preview** with processing enabled. A suspended host must resume callbacks. Preview sends no MIDI. Start the transport with a timeline clip, valid position and tempo. Drag the point, adjust densities or use Euclidean lengths. Incoming notes alone leave the rack silent.
+
+For MIDI select **Both** or **MIDI only** in the header. Open **MIDI settings**, toggle each send and drag the channel, note or velocity. Enable monitoring on the receiving instrument and route the plug-in event output to it. A duplicate enabled channel/note pair is rejected. Hosts without outgoing routing can use local audio. Right-click a mappable control or focus it with Tab and press M to assign, reassign or clear a CC. Incoming CC requires the host's VST3 mapping support.
+
+Keep audio alongside each song when moving projects. The song stores references and hashes. Use **Relink** for missing files. Review a changed file and choose **Accept change** only if intended. Presets recall the rhythm while keeping the current kit, mix, routing and mappings. Copy user `.lattice.json` files between `~/Library/Application Support/Lattice/Presets` and `%APPDATA%\Lattice\Presets` to share grooves. No factory download or original sample is needed.
+
+### Additional checks
+
+On a Mac desktop run the instrumented and timed checks separately.
+
+```sh
+LATTICE_NATIVE_VIEW=1 ctest --test-dir build/full -C Release -R 'module_replay|callback_guard' -V
+cmake --build build/full --target callback_timing --config Release
+python3 tools/host/timing.py build/full
+```
+
+In an interactive Windows developer console set `LATTICE_NATIVE_VIEW=1` and `LATTICE_NATIVE_DROP=1` before running `ctest --test-dir build/full -C Release -R "module_replay|rack_editor" -V`. The shell drop requires desktop access. Set `LATTICE_EXCHANGE_OUT` to a local output directory for `exchange_songs`. Transfer song.json and trace.csv together, set `LATTICE_EXCHANGE_IN` to the transferred directory on the other machine and rerun. Repeat in reverse.
 
 ## 3. Local OpenStudio and musical acceptance
 
@@ -54,7 +81,7 @@ HOME="$PWD/build/probe/home" CFFIXED_USER_HOME="$PWD/build/probe/home" \
   --report "$PWD/build/probe/scan.xml"
 ```
 
-Inspect the new XML for successful discovery, creation and editor checks. For the interactive pass add the staged scan directory to the test host or use its normal user plug-in installation flow. Rescan, insert Lattice on an instrument track and monitor stereo output. Use a compatible Windows VST3 host on Zeus for the Windows journey.
+The generic note-60 qualification returns exit 2 for an empty rack. Verify playback separately with a loaded kit. Inspect the new XML for successful discovery, creation and editor checks. For the interactive pass add the staged scan directory to the test host or use its normal user plug-in installation flow. Rescan, insert Lattice on an instrument track and monitor stereo output. Use a compatible Windows VST3 host on Zeus for the Windows journey.
 
 1. **SC-001, SC-006** — Before giving instructions about the artwork, ask a first-time musician what they see. Record their own words. With six prepared files and no manual or routing, time loading the kit, hearing all slots, moving the map and isolating one part. Target ≤3 minutes, unprompted recognition of interwoven networks and separate appeal and readability ratings ≥4/5. In grayscale with audio and sends silent, trace all three pairs, identify an accent and locate the point. Check all [editor sizes](contracts/editor.md).
 2. **SC-004, SC-010** — With both outputs selected and transport stopped, audition each slot, expecting one local onset and zero transmitted notes. Play Init with six distinct samples. Record in audio, MIDI and combined modes. Verify paired snare accents, then send only slot 5, remap an active note, reject a duplicate, mute and clear all samples. Use a routing-capable host or module receiver for MIDI evidence when routing is unavailable. Check audio and help in the limited host.
@@ -65,3 +92,17 @@ Inspect the new XML for successful discovery, creation and editor checks. For th
 ## 4. Stable release decision
 
 For the same revision on both systems record revision, OS, host version, build and core results, one host journey and gaps. The routine journey covers insertion, playback, map and density edits, looping, stop/restart, save/reopen and playback with editor closed. CI or a contributor can supply platform results. The larger feature checks above target specific claims and regressions. Keep preview status for missing platform evidence. Block stable release on reproducible crashes, hangs, session loss, stuck notes or timing regressions. Describe lesser issues. Before distributing any build, verify the corresponding source package and notices in [research](research.md).
+
+
+### Local Mac archive check
+
+Use a separate new Makefiles build directory. Packaging rebuilds its Lattice target. Use the original codec compilation log. Keep both archives private pending the [distribution review](../../THIRD_PARTY_NOTICES.md).
+
+```sh
+python3 tools/test_package.py
+python3 tools/package.py --revision
+cmake -S . -B build/package -G "Unix Makefiles" -DLATTICE_BUILD_VST3=ON -DCMAKE_BUILD_TYPE=Release
+python3 tools/package.py --build build/package --codec-log build/prepare.log
+```
+
+Check the paired archives under `dist/<revision-prefix>` using the [offline rebuild instructions](../../tools/REBUILD.md). The package tool targets this Mac configuration. Windows validation builds stay in the test workspace.
