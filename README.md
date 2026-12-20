@@ -26,6 +26,10 @@ Reopen your DAW, rescan plug-ins and look for **Lattice** under **Malevolent God
 3. Press **Play** in your DAW. Drag the gold point across the map and turn the **Density** dials to change how often each part hits.
 4. Drop a clap onto **Snare / Accent** in the bottom row. Listen for the clap doubling the stronger snare hits. Use **Level** to blend it in or **Mute** to hear the difference.
 
+![Lattice in Map mode with the gold point at X 69%, Y 33% and a clap loaded in Snare / Accent](docs/screenshots/map.png)
+
+*This kit uses your own samples. Try the Density settings shown here — 47% kick, 58% snare and 76% hats — then move the gold point to hear the rhythm change.*
+
 Each slot accepts one local mono or stereo **WAV, FLAC, MP3 or AAC** file up to **30 seconds** long. AAC can be standalone ADTS (`.aac`) or MPEG-4 audio (`.m4a`).
 
 ## Explore the two modes
@@ -37,11 +41,19 @@ Click **Map / 32 steps** or **Euclidean** at the top left to switch modes. The b
 | **Map** | Choose **Late Train** and adjust **Swing** to hear the timing shift. | Accents that land with stronger main hits. |
 | **Euclidean** | Choose **Three Against Seven** and follow the three rings through their 3-, 5- and 7-step cycles. | The first step of each cycle, even at zero density. |
 
+![Three Against Seven in Euclidean mode with 3 steps for kick, 5 for snare and 7 for hats](docs/screenshots/euclidean.png)
+
+*Watch the gold dots in Cycle Position. The clap now plays at the start of every five-step snare cycle.*
+
 To reuse a beat with another kit, choose **Preset → Save preset**. Find it later under **User**. Loading a groove keeps your current samples, levels, MIDI routes and controller assignments.
 
 ## Play another instrument
 
 Choose **MIDI only** to drive another instrument, or **Both** to layer it with your samples. In **MIDI settings**, enable the sends you want and drag each channel, note or velocity value to edit it. In your DAW, route Lattice’s MIDI output to the receiving instrument and enable monitoring on that track. MIDI sends work even with empty sample slots.
+
+![MIDI settings with Both selected and sends enabled for the three Main slots and Snare / Accent on channel 10](docs/screenshots/midi.png)
+
+*With Both selected, the snare and clap play locally and send separate MIDI notes on channel 10. Route notes 38 and 39 to two sounds on the receiving instrument.*
 
 To control a dial from hardware, right-click it and assign a MIDI channel and CC number. Your DAW must support VST3 controller mapping.
 
