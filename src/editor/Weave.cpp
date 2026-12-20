@@ -37,6 +37,8 @@ void Surface::drawWeave(Paint& g) {
         };
         double both = std::max(path[part], path[part + 3]);
         auto style = [part](int x) { return !part || (part == 1 ? x % 22 < 15 : x % 8 < 2); };
+        const int split = splitX(part);
+        const int weaveEnd = std::min(split, 654);
         for (int lane = -3; lane <= 3; ++lane) {
             auto pos = [&](int x) {
                 double t = (x - 247) / 407.;
@@ -45,21 +47,21 @@ void Surface::drawWeave(Paint& g) {
                 return CPoint(x, strand(part, x) + offset);
             };
             auto color = tone(both, lane);
-            for (int x = 247; x < 654; x += 2) {
+            for (int x = 247; x < weaveEnd; x += 2) {
                 if (under(part, x) || !style(x))
                     continue;
-                g.line(pos(x), pos(std::min(654, x + 2)), color, lane ? 1. : 2.3);
+                g.line(pos(x), pos(std::min(weaveEnd, x + 2)), color, lane ? 1. : 2.3);
             }
         }
         marker(g, part, {247, strand(part, 247)}, colors[part], 5);
+        for (int x = weaveEnd; x < split; x += 2)
+            if (style(x))
+                g.line({double(x), strand(part, x)}, {x + 2., strand(part, x + 2)}, tone(both, 0), 2);
         for (int slot : {part, part + 3}) {
             double y = endpoint(slot);
-            auto pos = [&](int x) {
-                double t = (x - 654) / 140.;
-                return CPoint(x, std::lerp(strand(part, 654), y, t * t * (3 - 2 * t)));
-            };
+            auto pos = [&](int x) { return CPoint(x, strand(slot, x)); };
             auto color = tone(path[slot], 0);
-            for (int x = 654; x < 794; x += 2)
+            for (int x = split; x < 796; x += 2)
                 if (style(x))
                     g.line(pos(x), pos(x + 2), color, 2 + 1.8 * path[slot]);
             marker(g, part, {800, y}, color, 5 + 3 * path[slot]);

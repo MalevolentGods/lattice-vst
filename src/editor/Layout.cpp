@@ -1,4 +1,5 @@
 #include "editor/Layout.h"
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 namespace lattice {
@@ -45,13 +46,43 @@ int conflict(const Performance& v, Assignment a) {
             return b.target;
     return 0;
 }
-// Every pair meets twice. The downward slope passes behind the rising mesh.
-double strand(int part, double x) {
-    return 197 + 62 * std::sin(2 * std::numbers::pi * ((x - 247) / 407 + (part - 1) / 3.));
-}
 double endpoint(int i) {
     return 119 + (i % 3) * 62 + (i / 3) * 30;
 }
+namespace {
+struct Join {
+    int entry, split;
+    double height, slope;
+};
+// Stagger the troughs so both snare and hat branches rise into their markers.
+constexpr Join joins[] = {{625, 654, 147, -.23}, {637, 698, 217, 0}, {569, 648, 284, 0}};
+} // namespace
+int splitX(int part) {
+    return joins[part].split;
+}
+double strand(int slot, double x) {
+    const int part = slot % 3;
+    const auto& join = joins[part];
+    constexpr double frequency = 2 * std::numbers::pi / 407;
+    const double phase =
+        frequency * (std::min(x, double(join.entry)) - 247) + 2 * std::numbers::pi * (part - 1) / 3;
+    if (x <= join.entry)
+        return 197 + 62 * std::sin(phase);
+
+    // Cubic Hermite interpolation preserves the incoming tangent and the split slope.
+    if (x < join.split) {
+        const double width = join.split - join.entry;
+        const double t = (x - join.entry) / width;
+        const double slope = 62 * frequency * std::cos(phase);
+        return std::lerp(197 + 62 * std::sin(phase), join.height, t * t * (3 - 2 * t)) +
+               width * t * (1 - t) * ((1 - t) * slope - t * join.slope);
+    }
+    const double width = 800 - join.split;
+    const double t = std::min(1., (x - join.split) / width);
+    const double progress = part == 0 ? t * t * (3 - 2 * t) : t * t * (1.55 - .55 * t);
+    return std::lerp(join.height, endpoint(slot), progress) + width * join.slope * t * (1 - t) * (1 - t);
+}
+// Every pair meets twice. The downward slope passes behind the rising mesh.
 bool under(int part, double x) {
     if (strand(part, x + 1) < strand(part, x))
         return false;
@@ -67,11 +98,9 @@ int selectStrand(double x, double y, const Pattern& p) {
         return -1;
     for (int i = 0; i < 6; ++i) {
         int k = i % 3;
-        double center = strand(k, std::min(x, 654.));
-        if (x <= 654 && under(k, x))
+        if (x < splitX(k) && under(k, x))
             continue;
-        double t = std::clamp((x - 654) / 140., 0., 1.);
-        if (std::abs(y - std::lerp(center, endpoint(i), t * t * (3 - 2 * t))) < 11)
+        if (std::abs(y - strand(i, x)) < 11)
             return k;
     }
     return -1;
