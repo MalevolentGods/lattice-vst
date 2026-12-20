@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -151,7 +152,13 @@ def codecs():
         if WINDOWS:
             # Keep the MSVC linker ahead of MSYS /usr/bin/link.
             command = 'export PATH="$(dirname "$(command -v cl)"):$PATH"; ' + command
-        subprocess.run(['bash', '-c', command], cwd=folder, check=True)
+        # CreateProcess searches System32 before PATH and can select the WSL launcher.
+        bash = shutil.which('bash')
+        if WINDOWS and os.environ.get('MSYS_ROOT'):
+            bash = str(Path(os.environ['MSYS_ROOT']) / 'usr/bin/bash.exe')
+        if not bash:
+            raise FileNotFoundError('Install bash (MSYS2 on Windows) to build FFmpeg')
+        subprocess.run([bash, '-c', command], cwd=folder, check=True)
         check_config(folder)
         link_probe(folder, prefix)
         for item in ['config.h', 'config_components.h', 'dependencies.txt', 'ffbuild/config.mak']:
