@@ -1,5 +1,5 @@
 #include "editor/Surface.h"
-#include <charconv>
+#include "editor/Entry.h"
 namespace lattice::ui {
 int Surface::target(CPoint pos) {
     for (auto r : controls(ctl.display.pattern.mode))
@@ -68,12 +68,10 @@ void Surface::onKeyboardEvent(KeyboardEvent& e) {
             v -= 1 / steps;
         else if (k == K::Return || k == K::Enter) {
             if (!digits.empty()) {
-                double raw{};
-                auto end = digits.data() + digits.size();
-                auto result = std::from_chars(digits.data(), end, raw);
-                if (result.ec != std::errc{} || result.ptr != end)
+                auto raw = entryValue(digits);
+                if (!raw)
                     return;
-                v = (raw - double(length)) / steps;
+                v = (*raw - double(length)) / steps;
                 if (!normalized(v))
                     return;
             } else if (binary)

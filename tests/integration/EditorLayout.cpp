@@ -1,9 +1,15 @@
 #include "Test.h"
+#include "editor/Entry.h"
 #include "editor/Layout.h"
 #include <cmath>
 #include <set>
 using namespace lattice;
 void test() {
+    CHECK(entryValue(".5") == .5 && entryValue("75.125") == 75.125);
+    CHECK(entryValue("100.") == 100 && entryValue("0") == 0 && entryValue("32") == 32);
+    for (auto invalid : {"", ".", "1.2.3", "1,2", "12a", "12345678"})
+        CHECK(!entryValue(invalid));
+
     Layout layout;
     for (double zoom : {1., 1.25, 1.5})
         for (double dpi : {1., 1.5, 2.}) {
