@@ -1,6 +1,6 @@
 # Lattice validation quickstart
 
-Run from the repository root. See the [release review](evidence/release.md) for verified results and open acceptance checks.
+Run from the repository root. See the [audio import checks](evidence/audio-import.md) and the [release review](evidence/release.md) for verified results and open acceptance checks.
 
 ## 1. Core on either system
 
@@ -21,11 +21,11 @@ Expect zero failures. For a change, first run a focused case with `-R <case>` an
 
 ## 2. Full build and targeted boundaries
 
-Run general checks locally on this Mac. Use Zeus for Windows builds and Windows-specific checks. Also install Git, Python 3.11+, an internet connection for initial source preparation and native build tools for the pinned libraries. On Windows add MSYS2 with make, diffutils and NASM on the build path from the x64 developer shell. The preparation helper verifies pinned inputs and builds and caches private codecs. If upgrading from v0.1.2, move the old `.cache/codecs` directory aside before preparing dependencies so the AAC-enabled libraries cannot be reused. Keep the first preparation log for local packaging. The plug-in needs no system FFmpeg.
+Run general checks locally on this Mac. Use Zeus for Windows builds and Windows-specific checks. Install Git and Python 3.11+. Initial source preparation needs an internet connection. The preparation helper verifies the SDK and pinned headers. CMake compiles the decoders and resampler with Lattice. On Windows use Visual Studio 2022 and Ninja.
 
 ```sh
 mkdir -p build
-python3 tools/prepare.py --locked >build/prepare.log 2>&1
+python3 tools/prepare.py --locked
 python3 tools/test_prepare.py
 python3 tools/reference/test_generate.py
 python3 tools/reference/generate.py
@@ -36,7 +36,7 @@ ctest --test-dir build/full -C Release -L core --no-tests=error --output-on-fail
 ctest --test-dir build/full -C Release -L integration --no-tests=error --output-on-failure
 ```
 
-Use `py -3` in place of `python3` on Windows and `if not exist build mkdir build` in cmd. Use `-G Ninja` with the x64 toolchain. Preserve the initial codec build log on repeat runs by omitting the redirection. Expect `build/full/scan/Lattice.vst3` and fixture audio under `build/full/fixtures`. A missing required fixture is a failure. The integration label covers these targeted boundaries, which can also run individually with `-R`.
+Use `py -3` in place of `python3` on Windows and `if not exist build mkdir build` in cmd. Use `-G Ninja` with the x64 toolchain. Expect `build/full/scan/Lattice.vst3` and fixture audio under `build/full/fixtures`. A missing required fixture is a failure. The integration label covers these targeted boundaries, which can also run individually with `-R`.
 
 | Case | Check |
 |---|---|
@@ -96,13 +96,13 @@ For the same revision on both systems record revision, OS, host version, build a
 
 ### Local Mac archive check
 
-Use a separate new Makefiles build directory. Packaging rebuilds its Lattice target. Use the original codec compilation log. Keep both archives private pending the [distribution review](../../THIRD_PARTY_NOTICES.md).
+Use a separate new Makefiles build directory. Packaging rebuilds its Lattice target. Keep both archives private pending the [distribution review](../../THIRD_PARTY_NOTICES.md).
 
 ```sh
 python3 tools/test_package.py
 python3 tools/package.py --revision
 cmake -S . -B build/package -G "Unix Makefiles" -DLATTICE_BUILD_VST3=ON -DCMAKE_BUILD_TYPE=Release
-python3 tools/package.py --build build/package --codec-log build/prepare.log
+python3 tools/package.py --build build/package
 ```
 
 Check the paired archives under `dist/<revision-prefix>` using the [offline rebuild instructions](../../tools/REBUILD.md). The package tool targets this Mac configuration. Windows validation builds stay in the test workspace.

@@ -29,9 +29,17 @@ void test() {
         auto rejected = decode(root / name);
         CHECK(!rejected.sample && !rejected.error.empty() && rejected.ref.sha256.size() == 64);
     }
+    auto odd = decode(root / "odd.wav");
+    CHECK(odd.sample && odd.sample->rate == 96000);
+    CHECK(odd.sample->left.size() == 24000 && odd.sample->right.size() == 24000);
+    CHECK(std::abs(odd.sample->left.back() - .5f) < .001f);
+    CHECK(std::abs(odd.sample->right.back() + .25f) < .001f);
+    CHECK(decode(root / "1-int.wav").ref.sha256 ==
+          "ea6bac4673d504ddc500a885bb4164b414348e4f896c58be28b9678ef1f0b40d");
     auto limit = decode(root / "limit.wav");
     CHECK(limit.sample && limit.sample->left.size() == 1440000);
-    for (auto file : {"long.wav", "fake.wav", "broken.wav", "empty.wav", "surround.wav", "2-alac.m4a"}) {
+    for (auto file : {"nan.wav", "short-1-tone.flac", "short-1-vbr.mp3", "long.wav", "fake.wav",
+                      "broken.wav", "empty.wav", "surround.wav", "2-alac.m4a"}) {
         CHECK(std::filesystem::is_regular_file(root / file));
         auto rejected = decode(root / file);
         CHECK(!rejected.sample && !rejected.error.empty());

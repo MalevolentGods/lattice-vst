@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import math
 import random
-import subprocess
+import wave
 import json
 from pathlib import Path
 import struct
@@ -28,14 +28,12 @@ def memory_block(data):
     return f'{len(data)}.' + ''.join(result)
 
 
-def percussion(encoder):
+def percussion():
     """Make six distinct sounds for listening checks, outside the plug-in."""
     directory = ROOT / 'build/live/drums'
     directory.mkdir(parents=True, exist_ok=True)
-    files = [('Kick.wav', 'pcm_s16le'), ('Snare.wav', 'pcm_f32le'),
-             ('Closed hat.flac', 'flac'), ('Sub.mp3', 'libmp3lame'),
-             ('Clap.wav', 'pcm_s16le'), ('Open hat.flac', 'flac')]
-    for index, (name, codec) in enumerate(files):
+    files = ['Kick', 'Snare', 'Closed hat', 'Sub', 'Clap', 'Open hat']
+    for index, name in enumerate(files):
         randomizer = random.Random(42 + index)
         prev = 0
         data = bytearray()
@@ -56,18 +54,20 @@ def percussion(encoder):
                                     if t >= start)
             else:
                 signal = high * math.exp((-67 if index == 2 else -13) * t)
-            data.extend(struct.pack('<f', .38 * min(1, t * 4000, (0.5 - t) * 200) * signal))
-        path = directory / name
-        subprocess.run([encoder, '-v', 'error', '-n', '-f', 'f32le', '-ar', '48000', '-ac', '1',
-                        '-i', 'pipe:0', '-c:a', codec, '-bitexact', path], input=data, check=True)
+            level = .38 * min(1, t * 4000, (0.5 - t) * 200) * signal
+            data.extend(struct.pack('<h', round(32767 * level)))
+        path = directory / (name + '.wav')
+        with path.open('xb') as stream, wave.open(stream, 'wb') as wav:
+            wav.setparams((1, 2, 48000, 0, 'NONE', ''))
+            wav.writeframes(data)
         yield path
 
 
-def kit(encoder=None):
+def kit(drums=False):
     project = json.loads((ROOT / 'tests/fixtures/state/v1.project.json').read_bytes())
     filenames = ['1-int.wav', '2-float.wav', '1-tone.flac',
                  '2-vbr.mp3', '2-tone.flac', '1-vbr.mp3']
-    paths = percussion(encoder) if encoder else (ROOT / 'build/full/fixtures' / n for n in filenames)
+    paths = percussion() if drums else (ROOT / 'build/full/fixtures' / n for n in filenames)
     for slot, path in zip(project['performance']['slots'], paths, strict=True):
         slot['sample'] = dict(name=path.name, path=str(path),
                               sha256=hashlib.sha256(path.read_bytes()).hexdigest())
@@ -83,7 +83,7 @@ SPAN = dict(id='lattice-span', name='Transport only', startTime=0, duration=8,
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--drums', metavar='FFMPEG', help='encode percussion instead of 440 Hz tones')
+    parser.add_argument('--drums', action='store_true', help='encode percussion instead of 440 Hz tones')
     args = parser.parse_args()
     bundle = ROOT / 'build/full/scan/Lattice.vst3'
     if not bundle.is_dir():

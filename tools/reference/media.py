@@ -1,38 +1,18 @@
-"""Regenerate original test tones with FFmpeg 7.1, or stage verified fixtures offline."""
+"""Stage verified fixtures and generate boundary cases offline."""
 import argparse
 from pathlib import Path
-import subprocess
 import hashlib
 import json
 import shutil
+import struct
 import wave
 
 BASE = Path(__file__).resolve().parents[2] / 'tests/fixtures/media'
 manifest = BASE / 'manifest.json'
-cases = {'int.wav': 'pcm_s16le', 'float.wav': 'pcm_f32le', 'tone.flac': 'flac',
-         'vbr.mp3': 'libmp3lame'}
-# Only the external fixture generator encodes these negative test cases.
-unsupported = {'tone.aac': 'aac', 'tone.m4a': 'aac', 'alac.m4a': 'alac'}
 
 
 def sha(file):
     return hashlib.sha256(file.read_bytes()).hexdigest()
-
-
-def make(ffmpeg):
-    files = {}
-    for ch in (1, 2):
-        for name, codec in {**cases, **unsupported, 'high.wav': 'pcm_f32le'}.items():
-            path = BASE / (str(ch) + '-' + name)
-            rate = 192000 if name == 'high.wav' else 48000
-            command = [ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i',
-                       f'sine=frequency=440:duration=0.25:sample_rate={rate}',
-                       '-ac', str(ch), '-c:a', codec, '-bitexact']
-            if name == 'vbr.mp3':
-                command += ['-q:a', '4']
-            subprocess.run([*command, path], check=True)
-            files[path.name] = sha(path)
-    manifest.write_text(json.dumps(files, indent=2) + '\n')
 
 
 def stage(dest):
@@ -48,6 +28,15 @@ def stage(dest):
             f.setparams((channels, 2, 48000, n, 'NONE', ''))
             f.writeframes(bytes(n * 2 * channels))
     (dest / 'broken.wav').write_bytes((BASE / '1-int.wav').read_bytes()[:121])
+    for name in ('1-tone.flac', '1-vbr.mp3'):
+        data = (BASE / name).read_bytes()
+        (dest / ('short-' + name)).write_bytes(data[:len(data) // 2])
+    data = bytearray((BASE / '1-float.wav').read_bytes())
+    struct.pack_into('<f', data, data.index(b'data') + 8, float('nan'))
+    (dest / 'nan.wav').write_bytes(data)
+    with wave.open(str(dest / 'odd.wav'), 'wb') as f:
+        f.setparams((2, 2, 176400, 44100, 'NONE', ''))
+        f.writeframes(struct.pack('<hh', 16384, -8192) * 44100)
     # Unsupported formats must still fail when renamed to a supported extension.
     shutil.copyfile(BASE / '1-tone.aac', dest / 'aac-renamed.mp3')
     shutil.copyfile(BASE / '1-alac.m4a', dest / 'fake.wav')
@@ -55,10 +44,6 @@ def stage(dest):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--generate', metavar='FFMPEG')
-    ap.add_argument('--stage', type=Path)
+    ap.add_argument('--stage', type=Path, required=True)
     args = ap.parse_args()
-    if args.generate:
-        make(args.generate)
-    if args.stage:
-        stage(args.stage)
+    stage(args.stage)

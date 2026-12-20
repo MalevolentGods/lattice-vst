@@ -3,8 +3,6 @@ import argparse
 import hashlib
 from pathlib import Path
 import plistlib
-import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -15,11 +13,6 @@ import prepare
 from prepare import ROOT, CACHE, LOCK, digest, verify
 
 PAIR = ('mac.tar.gz', 'source.tar.gz')
-CODECS = {'lib' + name + '.a' for name in prepare.LIBS}
-LIBS = {'liblattice_' + name + '.a' for name in ('core', 'engine', 'support')}
-LIBS.update('lib/Release/lib' + name + '.a' for name in (
-    'sdk', 'vstgui_support', 'sdk_common', 'pluginterfaces', 'base', 'vstgui',
-    'vstgui_uidescription'))
 BUNDLE = Path('Lattice.vst3')
 EXE = BUNDLE / 'Contents/MacOS/Lattice'
 
@@ -63,55 +56,9 @@ def sources():
         yield from files(ROOT / folder)
 
 
-def link_arg(arg, sdk):
-    path = Path(arg)
-    if path.parent == CACHE / 'codecs/lib' and path.name in CODECS:
-        return 'codecs/' + path.name
-    if arg == sdk + '/usr/lib/libexpat.tbd':
-        return '-lexpat'
-    if arg in LIBS or re.fullmatch(r'CMakeFiles/Lattice.dir/(src/(editor|vst3)/\w+\.cpp|'
-                                    r'\.cache/sdk/public\.sdk/source/main/macmain\.cpp)\.o', arg):
-        return arg
-    if arg in ('-O3', '-DNDEBUG', '-bundle', '-Wl,-headerpad_max_install_names', '-framework',
-               'CoreFoundation', 'Cocoa', 'QuartzCore', 'Accelerate', 'UniformTypeIdentifiers',
-               'OpenGL', 'Foundation') or re.fullmatch(r'-mmacosx-version-min=[0-9.]+', arg):
-        return arg
-    raise ValueError('Unexpected link input ' + arg)
-
-
 def copy(src, dest):
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(src, dest)
-
-
-def relink(build, dest):
-    cmd = shlex.split((build / 'CMakeFiles/Lattice.dir/link.txt').read_text())
-    sdk = cmd[cmd.index('-isysroot') + 1]
-    out = cmd.index('-o')
-    if cmd[out+1] != 'VST3/Release/' + str(EXE):
-        raise ValueError('Expected Makefiles Release module')
-    args = [link_arg(arg, sdk) for arg in cmd[1:out] + cmd[out+2:]
-            if arg not in ('-isysroot', sdk)]
-    expected = LIBS | {'codecs/' + name for name in CODECS}
-    if {arg for arg in args if arg.endswith('.a')} != expected:
-        raise ValueError('Incomplete static library list')
-    for arg in args:
-        if arg.endswith(('.a', '.o')):
-            source = CACHE / 'codecs/lib' / Path(arg).name if arg.startswith('codecs/') else build / arg
-            copy(source, dest / arg)
-    copy(build / 'Lattice.plist', dest / BUNDLE / 'Contents/Info.plist')
-    script = dest / 'relink.sh'
-    script.write_text(f'''#!/bin/sh
-set -eu
-cd "$(dirname "$0")"
-mkdir -p Lattice.vst3/Contents/MacOS
-xcrun clang++ -isysroot "$(xcrun --sdk macosx --show-sdk-path)" -o {EXE} {shlex.join(args)}
-codesign --force --sign - Lattice.vst3
-codesign --verify --strict Lattice.vst3
-''')
-    with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-        shutil.copytree(dest, Path(tmp) / 'test')
-        subprocess.run(['sh', Path(tmp) / 'test/relink.sh'], check=True)
 
 
 def inspect(build):
@@ -131,6 +78,14 @@ def inspect(build):
 
 
 def notices(dest):
+    verify(ROOT / 'LICENSE', '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986')
+    text = (ROOT / 'THIRD_PARTY_NOTICES.md').read_text(encoding='utf-8')
+    for token in ('Grids', 'avrlib', 'VST3 SDK', 'VSTGUI', 'JSON for Modern C++', 'dr_wav',
+                  'dr_mp3', 'dr_flac', 'miniaudio', 'MIT-0', 'GPL-3.0-or-later', 'BSD-3-Clause', 'MIT'):
+        if token not in text:
+            raise ValueError('Missing notice for ' + token)
+    for name, entry in LOCK['files'].items():
+        verify(CACHE / name, entry['sha256'])
     for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md', 'cmake/inputs.json', 'tools/REBUILD.md'):
         copy(ROOT / name, dest / name)
     texts = ['sdk/LICENSE.txt', 'json/LICENSE.MIT']
@@ -139,11 +94,17 @@ def notices(dest):
             texts.append(f'sdk/{key}/' + ('LICENSE' if key == 'vstgui4' else 'LICENSE.txt'))
     for name in texts:
         copy(CACHE / name, dest / 'licenses' / name)
-    with tarfile.open(CACHE / 'ffmpeg-8.1.4.tar.xz') as src:
-        folder = dest / 'licenses/ffmpeg'
-        folder.mkdir()
-        for name in ('LICENSE.md', 'COPYING.LGPLv3', 'COPYING.GPLv3'):
-            (folder / name).write_bytes(src.extractfile('ffmpeg-8.1.4/' + name).read())
+    for name in LOCK['files']:
+        if name.startswith('audio/'):
+            header = CACHE / name
+            marker = 'This software is available as a choice of the following licenses.'
+            text = header.read_text(encoding='utf-8')
+            notice = text[text.rindex(marker):]
+            if 'MIT No Attribution' not in notice:
+                raise ValueError(name)
+            path = dest / 'licenses' / Path(name).with_suffix('.txt')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(notice, encoding='utf-8')
 
 
 def archive(root, dest):
@@ -152,25 +113,14 @@ def archive(root, dest):
             tar.add(path, arcname=path.name)
 
 
-def package(build, codec_log, revision):
-    verify(ROOT / 'LICENSE', '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986')
-    text = (ROOT / 'THIRD_PARTY_NOTICES.md').read_text()
-    for token in ('Grids', 'avrlib', 'VST3 SDK', 'VSTGUI', 'JSON for Modern C++', 'FFmpeg 8.1.4',
-                  'LGPL', 'GPL-3.0-or-later', 'BSD-3-Clause', 'MIT'):
-        if token not in text:
-            raise ValueError('Missing notice for ' + token)
-    for name, entry in LOCK['files'].items():
-        verify(CACHE / name, entry['sha256'])
+def package(build, revision):
     prepare.sdk()
-    prepare.codecs()
     subprocess.run([sys.executable, ROOT / 'tools/reference/compile_bank.py', '--check'], check=True)
     config = (build / 'CMakeCache.txt').read_text().splitlines()
     expected = {'CMAKE_BUILD_TYPE:STRING=Release', 'CMAKE_GENERATOR:INTERNAL=Unix Makefiles',
                 f'CMAKE_HOME_DIRECTORY:INTERNAL={ROOT}', 'LATTICE_BUILD_VST3:BOOL=ON'}
     if not expected.issubset(config) or not build.is_relative_to(ROOT / 'build'):
         raise ValueError('Use a separate local Makefiles Release build with the VST3 enabled')
-    if not codec_log.is_file() or 'INSTALL' not in codec_log.read_text():
-        raise ValueError('Supply the original FFmpeg compilation log')
     output = ROOT / 'dist' / revision[:16]
     output.parent.mkdir(exist_ok=True)
     if output.exists():
@@ -192,9 +142,7 @@ def package(build, codec_log, revision):
         if fingerprint(src, sources()) != revision:
             raise ValueError('Inputs changed during packaging')
         records = src / 'records'
-        copy(codec_log, records / 'ffmpeg.log')
-        for name in ('verified.json', 'config.h', 'config_components.h', 'dependencies.txt', 'config.mak'):
-            copy(CACHE / 'codecs' / name, records / name)
+        records.mkdir()
         for cmd in (['clang', '--version'], ['cmake', '--version'], ['sw_vers']):
             (records / (cmd[0] + '.txt')).write_bytes(subprocess.check_output(cmd))
         log = records / 'build.log'
@@ -203,7 +151,6 @@ def package(build, codec_log, revision):
                             '--verbose', '-j10'], stdout=stream, stderr=subprocess.STDOUT, check=True)
         (records / 'module.txt').write_text(inspect(build))
         shutil.copytree(build / 'scan' / BUNDLE, binary / BUNDLE)
-        relink(build, src / 'relink')
         if fingerprint(ROOT, sources()) != revision:
             raise ValueError('Source changed during build')
         material = [p.relative_to(src) for p in src.rglob('*') if p.is_file()]
@@ -220,12 +167,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--revision', action='store_true')
     parser.add_argument('--build', type=Path)
-    parser.add_argument('--codec-log', type=Path)
     args = parser.parse_args()
     revision = fingerprint(ROOT, sources())
     if args.revision:
         print(revision)
-    elif args.build and args.codec_log:
-        package(args.build.resolve(), args.codec_log, revision)
+    elif args.build:
+        package(args.build.resolve(), revision)
     else:
-        parser.error('Use --revision or --build DIR --codec-log FILE')
+        parser.error('Use --revision or --build DIR')

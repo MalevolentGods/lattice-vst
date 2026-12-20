@@ -50,7 +50,7 @@ def stage_assets(tag, artifacts, dest):
 
 def add_build_records(tar, build):
     for file in build.rglob('*'):
-        if file.suffix in {'.obj', '.o', '.lib', '.a', '.res'} or file.name in {
+        if file.name in {
                 'build.ninja', 'link.txt', 'flags.make', 'CMakeCache.txt', 'rules.ninja'}:
             tar.add(file, arcname=Path('records/build') / file.relative_to(build))
 
@@ -96,10 +96,10 @@ def archive(build, tag, expected):
                      Path('tools/CI-BUILD.md'), Path('tools/release-notes.md'), Path('LICENSE'),
                      Path('THIRD_PARTY_NOTICES.md'), Path('README.md'), Path('.cz.toml'),
                      Path('.github/workflows/release.yml'), *ROOT.glob('docs/screenshots/*.png'),
-                     *ROOT.glob('specs/*/evidence/ffmpeg-*.md'), *package.files(CACHE / 'sdk'),
+                     *package.files(CACHE / 'sdk'),
                      *(Path('.cache') / key for key in LOCK['files'])]:
             tar.add(ROOT / path, arcname=(ROOT / path).relative_to(ROOT))
-        tar.add(CACHE / 'codecs', arcname='records/codecs')
+        tar.add(ROOT / 'tools/CI-BUILD.md', arcname='tools/REBUILD.md')
         for log in ('prepare.log', 'build.log'):
             tar.add(build.parent / log, arcname='records/' + log)
         add_build_records(tar, build)

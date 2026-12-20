@@ -20,11 +20,14 @@ class PackageTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 package.checksums(root)
 
-    def test_inputs(self):
-        for bad in ('../evil.o', '/tmp/libavcodec.a', 'libextra.a', '-lunknown', '-Wl,-force_load,foo.a'):
-            with self.assertRaises(ValueError):
-                package.link_arg(bad, '/sdk')
-        self.assertEqual(package.link_arg('liblattice_core.a', '/sdk'), 'liblattice_core.a')
+    def test_audio_notices(self):
+        with TemporaryDirectory() as d:
+            root = Path(d)
+            package.notices(root)
+            for lib in ('dr_mp3', 'dr_flac', 'dr_wav', 'miniaudio'):
+                text = (root / 'licenses/audio' / (lib + '.txt')).read_text()
+                self.assertIn('MIT No Attribution', text)
+                self.assertIn('David Reid', text)
 
     def test_manifest(self):
         with TemporaryDirectory() as d:

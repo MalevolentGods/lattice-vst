@@ -93,9 +93,8 @@ axis readouts to 75% and 84% and back.
 
 After the full build, run `python3 tools/host/rack_project.py` for the
 tone fixture. For the percussion fixture run
-`python3 tools/host/rack_project.py --drums /path/to/ffmpeg` with an
-FFmpeg 7.1 command-line encoder including libmp3lame. This optional
-fixture tool stays independent of the plug-in's private decoder.
+`python3 tools/host/rack_project.py --drums`. The current helper writes
+six PCM WAVs with Python. The tone fixture covers all supported formats.
 It creates local projects in `build/live` and refuses to overwrite
 existing files. Open `kit.osproj` or `drums.osproj` with the staged bundle
 available in the test catalog. The references are absolute. Keep the

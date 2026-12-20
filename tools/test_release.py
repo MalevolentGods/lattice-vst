@@ -37,18 +37,14 @@ class ReleaseAssets(unittest.TestCase):
             self.names.extend(names)
         self.source = folder / names[1]
 
-    def test_windows_resource_with_objects(self):
-        folder = self.root / 'CMakeFiles/Lattice.dir'
-        folder.mkdir(parents=True)
-        for name in ('Lattice.rc.res', 'Processor.cpp.obj', 'unused.pdb'):
-            (folder / name).write_bytes(b'test')
+    def test_build_records_exclude_link_inputs(self):
+        for name in ('Lattice.rc.res', 'Processor.cpp.obj', 'unused.pdb', 'lib.a', 'build.ninja'):
+            (self.root / name).write_bytes(b'test')
         path = self.root / 'records.tar'
         with tarfile.open(path, 'w') as tar:
             add_build_records(tar, self.root)
         with tarfile.open(path) as tar:
-            self.assertCountEqual(tar.getnames(), [
-                'records/build/CMakeFiles/Lattice.dir/Lattice.rc.res',
-                'records/build/CMakeFiles/Lattice.dir/Processor.cpp.obj'])
+            self.assertEqual(tar.getnames(), ['records/build/build.ninja'])
 
     def test_combined_manifest(self):
         stage_assets('v1.2.3', self.root, self.out)

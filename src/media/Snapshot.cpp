@@ -2,12 +2,13 @@
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
-extern "C" {
-#include <libavformat/avio.h>
-#include <libavutil/error.h>
-#include <libavutil/mem.h>
-#include <libavutil/sha.h>
-}
+#ifdef _WIN32
+#include <windows.h>
+
+#include <bcrypt.h>
+#else
+#include <CommonCrypto/CommonDigest.h>
+#endif
 
 namespace lattice {
 std::string utf8(const std::filesystem::path& file) {
@@ -16,17 +17,39 @@ std::string utf8(const std::filesystem::path& file) {
 }
 namespace {
 class Digest {
-    std::unique_ptr<AVSHA, decltype(&av_free)> ctx{av_sha_alloc(), av_free};
+#ifdef _WIN32
+    BCRYPT_HASH_HANDLE ctx{};
 
-  public:
-    Digest() {
-        if (!ctx || av_sha_init(ctx.get(), 256) < 0)
+    static void check(NTSTATUS status) {
+        if (status < 0)
             throw std::runtime_error("Cannot identify file");
     }
-    void update(const uint8_t* data, size_t size) { av_sha_update(ctx.get(), data, size); }
+
+  public:
+    Digest() { check(BCryptCreateHash(BCRYPT_SHA256_ALG_HANDLE, &ctx, nullptr, 0, nullptr, 0, 0)); }
+    ~Digest() { BCryptDestroyHash(ctx); }
+    void update(const uint8_t* data, size_t size) {
+        check(BCryptHashData(ctx, const_cast<PUCHAR>(data), static_cast<ULONG>(size), 0));
+    }
+#else
+    CC_SHA256_CTX ctx{};
+
+  public:
+    Digest() { CC_SHA256_Init(&ctx); }
+    void update(const uint8_t* data, size_t size) {
+        CC_SHA256_Update(&ctx, data, static_cast<CC_LONG>(size));
+    }
+#endif
+    Digest(const Digest&) = delete;
+    Digest& operator=(const Digest&) = delete;
+
     std::string finish() {
         uint8_t bytes[32];
-        av_sha_final(ctx.get(), bytes);
+#ifdef _WIN32
+        check(BCryptFinishHash(ctx, bytes, sizeof(bytes), 0));
+#else
+        CC_SHA256_Final(bytes, &ctx);
+#endif
         std::string hex;
         for (auto byte : bytes) {
             constexpr char digits[] = "0123456789abcdef";
@@ -74,21 +97,18 @@ FileSnapshot::FileSnapshot(const std::filesystem::path& file) {
 }
 int64_t FileSnapshot::seek(void* context, int64_t offset, int whence) {
     auto& s = *static_cast<FileSnapshot*>(context);
-    whence &= ~AVSEEK_FORCE;
-    if (whence == AVSEEK_SIZE)
-        return s.size;
     if (whence != SEEK_SET && whence != SEEK_CUR && whence != SEEK_END)
-        return AVERROR(EINVAL);
+        return -1;
     auto base = whence == SEEK_END ? s.size : whence == SEEK_CUR ? s.pos : 0;
     if (offset < -base || offset > s.size - base)
-        return AVERROR(EINVAL);
+        return -1;
     if (s.spill) {
 #ifdef _WIN32
         if (_fseeki64(s.spill.get(), base + offset, SEEK_SET))
-            return AVERROR(EIO);
+            return -1;
 #else
         if (fseeko(s.spill.get(), base + offset, SEEK_SET))
-            return AVERROR(EIO);
+            return -1;
 #endif
     }
     return s.pos = base + offset;
@@ -97,10 +117,10 @@ int FileSnapshot::read(void* context, uint8_t* out, int length) {
     auto& s = *static_cast<FileSnapshot*>(context);
     int n = int(std::min<int64_t>(length, s.size - s.pos));
     if (n <= 0)
-        return AVERROR_EOF;
+        return 0;
     if (s.spill) {
         if (std::fread(out, 1, n, s.spill.get()) != size_t(n))
-            return AVERROR(EIO);
+            return -1;
     } else
         std::memcpy(out, s.memory.data() + s.pos, n);
     s.pos += n;

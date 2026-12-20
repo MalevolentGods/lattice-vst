@@ -86,10 +86,25 @@
       "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
       "license": "MIT"
     },
-    "ffmpeg-8.1.4.tar.xz": {
-      "url": "https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz",
-      "sha256": "8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac",
-      "license": "LGPL-3.0-or-later (configured subset)"
+    "audio/dr_flac.h": {
+      "url": "https://raw.githubusercontent.com/mackron/dr_libs/dfbebc36e7a17a0f9511798c1bd77d96f0e74413/dr_flac.h",
+      "sha256": "bd569c910a7c465e481fd50af84e2871e81e2154e30ac510d98f953cc0d5a546",
+      "license": "MIT-0"
+    },
+    "audio/dr_mp3.h": {
+      "url": "https://raw.githubusercontent.com/mackron/dr_libs/dfbebc36e7a17a0f9511798c1bd77d96f0e74413/dr_mp3.h",
+      "sha256": "bd539c0cafee96a73b6075607aa3caae375ca1eda7eeb8479b87b33b16212570",
+      "license": "MIT-0"
+    },
+    "audio/dr_wav.h": {
+      "url": "https://raw.githubusercontent.com/mackron/dr_libs/dfbebc36e7a17a0f9511798c1bd77d96f0e74413/dr_wav.h",
+      "sha256": "b5e762adf507b1d7ed02bc479475b5520a80522f32fa8e25701c4279e50f5969",
+      "license": "MIT-0"
+    },
+    "audio/miniaudio.h": {
+      "url": "https://raw.githubusercontent.com/mackron/miniaudio/877ea4a7c2601c7b0f2a44e83dfac42e6470fea6/miniaudio.h",
+      "sha256": "6b376c7fbb1352ba1e0e432ab66069b335ea9405e45cb6c30b97ef0f3c9c3e0e",
+      "license": "MIT-0"
     }
   }
 }

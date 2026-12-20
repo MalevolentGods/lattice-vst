@@ -74,6 +74,6 @@ To map a control, use **Tab** to focus it and press **M**. Adjust the channel an
 
 See the [build and testing guide](specs/001-lattice-drum-rack/quickstart.md) and [preview validation notes](specs/001-lattice-drum-rack/evidence/release.md).
 
-Lattice uses [FFmpeg](https://ffmpeg.org/) under the LGPL v3 or later. See the [v0.1.3 rebuild and relink review](specs/001-lattice-drum-rack/evidence/ffmpeg-v0.1.3.md) for both platforms.
+Lattice uses [dr_libs](https://github.com/mackron/dr_libs) for WAV, FLAC and MP3 decoding and [miniaudio](https://github.com/mackron/miniaudio) for sample-rate conversion. The matching source archive includes all four pinned headers.
 
 The Grids rhythm map and reference generator are by Emilie Gillet. Copyright 2026 Lattice contributors. Lattice is licensed under the [GNU GPL version 3 or later](LICENSE) and comes without warranty. See the [third-party notices and distribution review](THIRD_PARTY_NOTICES.md) before redistributing a build.

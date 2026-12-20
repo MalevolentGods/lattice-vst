@@ -13,4 +13,4 @@ Copy the entire `Lattice.vst3` bundle into your VST3 folder and rescan plug-ins 
 
 Check the downloads against `SHA256SUMS`. For the complete rebuild inputs, download the matching platform archive ending in `-source.tar.gz` and follow `tools/REBUILD.md` in the binary archive. GitHub's automatic source snapshots omit the locked dependencies and build records.
 
-Lattice includes code from [FFmpeg](https://ffmpeg.org/) under the [LGPL v3 or later](https://www.gnu.org/licenses/lgpl-3.0.html). The matching platform source package includes FFmpeg source, build records and relinkable objects. See `THIRD_PARTY_NOTICES.md` and `tools/REBUILD.md` in the binary archive.
+WAV, FLAC and MP3 decoding uses dr_wav, dr_flac and dr_mp3. Miniaudio converts source rates above 96 kHz. The matching source archive includes the four headers. See `THIRD_PARTY_NOTICES.md` for attribution.

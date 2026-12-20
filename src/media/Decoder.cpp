@@ -1,11 +1,30 @@
 #include "media/Snapshot.h"
+#include <climits>
 #include <cmath>
 #include <stdexcept>
-extern "C" {
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
-#include <libswresample/swresample.h>
-}
+
+#define DR_WAV_NO_STDIO
+#define DR_WAV_IMPLEMENTATION
+#include <dr_wav.h>
+#define DR_FLAC_NO_STDIO
+#define DR_FLAC_NO_OGG
+#define DR_FLAC_IMPLEMENTATION
+#include <dr_flac.h>
+#define DR_MP3_NO_STDIO
+#define DR_MP3_ONLY_MP3
+#define DR_MP3_FLOAT_OUTPUT
+#define DR_MP3_IMPLEMENTATION
+#include <dr_mp3.h>
+#define MA_NO_DEVICE_IO
+#define MA_NO_DECODING
+#define MA_NO_ENCODING
+#define MA_NO_RESOURCE_MANAGER
+#define MA_NO_NODE_GRAPH
+#define MA_NO_ENGINE
+#define MA_NO_THREADING
+#define MA_NO_GENERATION
+#define MINIAUDIO_IMPLEMENTATION
+#include <miniaudio.h>
 
 namespace lattice {
 namespace {
@@ -13,147 +32,137 @@ void require(bool ok, const char* message = "Damaged or unsupported audio") {
     if (!ok)
         throw std::runtime_error(message);
 }
-struct Decoder {
-    AVFormatContext* format = avformat_alloc_context();
-    AVCodecContext* codec{};
-    AVIOContext* io{};
-    AVPacket* packet = av_packet_alloc();
-    AVFrame* frame = av_frame_alloc();
-    SwrContext* convert{};
-    Sample audio;
-    int channels{}, rate{};
-    int64_t total{};
-    ~Decoder() {
-        swr_free(&convert);
-        av_frame_free(&frame);
-        av_packet_free(&packet);
-        avcodec_free_context(&codec);
-        avformat_close_input(&format);
-        if (io)
-            av_freep(&io->buffer);
-        avio_context_free(&io);
-    }
-    int open(FileSnapshot& file) {
-        require(format && frame && packet);
-        auto* buffer = static_cast<uint8_t*>(av_malloc(32768));
-        require(buffer);
-        io = avio_alloc_context(buffer, 32768, 0, &file, file.read, nullptr, file.seek);
-        if (!io)
-            av_free(buffer);
-        require(io);
-        format->pb = io;
-        format->flags |= AVFMT_FLAG_CUSTOM_IO;
-        format->io_open = [](AVFormatContext*, AVIOContext**, const char*, int, AVDictionary**) {
-            return AVERROR(EACCES);
-        };
-        format->error_recognition = AV_EF_EXPLODE | AV_EF_CRCCHECK;
-        require(avformat_open_input(&format, nullptr, nullptr, nullptr) >= 0);
-        require(avformat_find_stream_info(format, nullptr) >= 0);
-        int stream = -1;
-        for (unsigned i = 0; i < format->nb_streams; ++i) {
-            auto s = format->streams[i];
-            if (s->disposition & AV_DISPOSITION_ATTACHED_PIC)
-                continue;
-            require(s->codecpar->codec_type == AVMEDIA_TYPE_AUDIO && stream < 0,
-                    "Choose one audio stream");
-            require(!av_packet_side_data_get(s->codecpar->coded_side_data,
-                                             s->codecpar->nb_coded_side_data,
-                                             AV_PKT_DATA_ENCRYPTION_INIT_INFO),
-                    "Protected audio");
-            stream = i;
-        }
-        require(stream >= 0);
-        auto par = format->streams[stream]->codecpar;
-        std::string_view container = format->iformat->name;
-        auto id = par->codec_id;
-        bool pcm = id == AV_CODEC_ID_PCM_U8 || id == AV_CODEC_ID_PCM_S16LE ||
-                   id == AV_CODEC_ID_PCM_S24LE || id == AV_CODEC_ID_PCM_S32LE ||
-                   id == AV_CODEC_ID_PCM_F32LE || id == AV_CODEC_ID_PCM_F64LE;
-        require((container == "wav" && pcm) || (container == "flac" && id == AV_CODEC_ID_FLAC) ||
-                (container == "mp3" && id == AV_CODEC_ID_MP3));
-        auto decoder = avcodec_find_decoder(id);
-        require(decoder);
-        codec = avcodec_alloc_context3(decoder);
-        require(codec && avcodec_parameters_to_context(codec, par) >= 0);
-        codec->pkt_timebase = format->streams[stream]->time_base;
-        codec->err_recognition = AV_EF_EXPLODE | AV_EF_CRCCHECK | AV_EF_BITSTREAM | AV_EF_BUFFER;
-        codec->thread_count = 1;
-        require(avcodec_open2(codec, decoder, nullptr) >= 0);
-        channels = codec->ch_layout.nb_channels;
-        rate = codec->sample_rate;
-        require((channels == 1 || channels == 2) && rate > 0, "Choose mono or stereo audio");
-        audio.rate = std::min(rate, 96000);
-        return stream;
-    }
-    int append(const uint8_t** input, int count) {
-        int capacity = swr_get_out_samples(convert, count);
-        require(capacity >= 0 && capacity <= 30 * audio.rate + 8192);
-        auto old = audio.left.size();
-        audio.left.resize(old + capacity);
-        if (channels == 2)
-            audio.right.resize(old + capacity);
-        uint8_t* out[] = {reinterpret_cast<uint8_t*>(audio.left.data() + old),
-                          channels == 2 ? reinterpret_cast<uint8_t*>(audio.right.data() + old)
-                                        : nullptr};
-        int n = swr_convert(convert, out, capacity, input, count);
-        require(n >= 0);
-        audio.left.resize(old + n);
-        if (channels == 2)
-            audio.right.resize(old + n);
-        return n;
-    }
-    void feed(AVPacket* pkt) {
-        require(avcodec_send_packet(codec, pkt) >= 0);
-        for (;;) {
-            int status = avcodec_receive_frame(codec, frame);
-            if (status == AVERROR_EOF || (status == AVERROR(EAGAIN) && pkt))
-                break;
-            require(status >= 0 && !frame->decode_error_flags &&
-                    !(frame->flags & AV_FRAME_FLAG_CORRUPT));
-            require(frame->sample_rate == rate && frame->ch_layout.nb_channels == channels &&
-                    frame->format == codec->sample_fmt && frame->nb_samples > 0);
-            // libavcodec applies packet skip samples and end padding by default.
-            total += frame->nb_samples;
-            require(total <= 30LL * rate, "Audio exceeds 30 seconds");
-            if (!convert) {
-                require(swr_alloc_set_opts2(&convert, &frame->ch_layout, AV_SAMPLE_FMT_FLTP, audio.rate,
-                                            &frame->ch_layout, codec->sample_fmt, rate, 0,
-                                            nullptr) >= 0);
-                require(swr_init(convert) >= 0);
-            }
-            append(const_cast<const uint8_t**>(frame->extended_data), frame->nb_samples);
-            av_frame_unref(frame);
-        }
-    }
-    Sample run(FileSnapshot& file) {
-        int stream = open(file);
-        int status;
-        while ((status = av_read_frame(format, packet)) >= 0) {
-            if (packet->stream_index == stream) {
-                require(!(packet->flags & AV_PKT_FLAG_CORRUPT) &&
-                        !av_packet_get_side_data(packet, AV_PKT_DATA_ENCRYPTION_INFO, nullptr));
-                feed(packet);
-            }
-            av_packet_unref(packet);
-        }
-        require(status == AVERROR_EOF && !io->error);
-        feed(nullptr);
-        require(convert && total > 0);
-        while (append(nullptr, 0) > 0) {
-        }
-        auto finite = [](float x) { return std::isfinite(x); };
-        require(!audio.left.empty() && std::ranges::all_of(audio.left, finite) &&
-                std::ranges::all_of(audio.right, finite));
-        return std::move(audio);
+
+size_t readBytes(void* context, void* data, size_t count) {
+    int n =
+        FileSnapshot::read(context, static_cast<uint8_t*>(data), int(std::min<size_t>(count, INT_MAX)));
+    return size_t(std::max(0, n));
+}
+template <typename Origin> unsigned seekBytes(void* context, int offset, Origin origin) {
+    constexpr int modes[] = {SEEK_SET, SEEK_CUR, SEEK_END};
+    return FileSnapshot::seek(context, offset, modes[origin]) >= 0;
+}
+unsigned tellBytes(void* context, long long* cursor) {
+    *cursor = FileSnapshot::seek(context, 0, SEEK_CUR);
+    return *cursor >= 0;
+}
+
+template <class Decoder, auto close> struct Handle {
+    Decoder data{};
+    bool opened{};
+    ~Handle() {
+        if (opened)
+            close(&data);
     }
 };
+
+struct Converter {
+    ma_linear_resampler resampler{};
+    bool active{};
+    ~Converter() {
+        if (active)
+            ma_linear_resampler_uninit(&resampler, nullptr);
+    }
+
+    template <typename Read> Sample run(unsigned rate, unsigned channels, uint64_t expected, Read read) {
+        require(channels == 1 || channels == 2, "Choose mono or stereo audio");
+        require(rate > 0 && rate <= INT_MAX);
+        require(expected <= 30ULL * rate, "Audio exceeds 30 seconds");
+        Sample audio;
+        audio.rate = int(std::min(rate, 96000u));
+        if (rate > 96000) {
+            auto config = ma_linear_resampler_config_init(ma_format_f32, channels, rate, audio.rate);
+            config.lpfOrder = 8;
+            require(ma_linear_resampler_init(&config, nullptr, &resampler) == MA_SUCCESS);
+            active = true;
+        }
+        constexpr size_t block = 4096;
+        std::array<float, block * 2> input, output;
+        uint64_t total = 0;
+        while (auto count = read(input.data(), block)) {
+            total += count;
+            require(total <= 30ULL * rate, "Audio exceeds 30 seconds");
+            auto finite = [](float x) { return std::isfinite(x); };
+            require(std::all_of(input.begin(), input.begin() + count * channels, finite));
+            auto* frames = input.data();
+            ma_uint64 n = count;
+            if (active) {
+                ma_uint64 consumed = count;
+                n = block;
+                require(ma_linear_resampler_process_pcm_frames(&resampler, frames, &consumed,
+                                                               output.data(), &n) == MA_SUCCESS &&
+                        consumed == count);
+                frames = output.data();
+                require(std::all_of(frames, frames + n * channels, finite));
+            }
+            for (size_t i = 0; i < n; ++i) {
+                audio.left.push_back(frames[i * channels]);
+                if (channels == 2)
+                    audio.right.push_back(frames[i * channels + 1]);
+            }
+        }
+        require(!audio.left.empty() && (!expected || total == expected));
+        return audio;
+    }
+};
+
+Sample decodeSnapshot(FileSnapshot& file) {
+    uint8_t header[12];
+    require(readBytes(&file, header, sizeof(header)) == sizeof(header));
+    require(file.seek(&file, 0, SEEK_SET) == 0);
+    std::string_view magic(reinterpret_cast<char*>(header), 4);
+    if (magic == "RIFF" || magic == "RF64") {
+        Handle<drwav, drwav_uninit> wav;
+        auto& w = wav.data;
+        // Omit tell so the decoder won't silently clamp truncated data to file size.
+        wav.opened = drwav_init(&w, readBytes, seekBytes, nullptr, &file, nullptr);
+        require(wav.opened);
+        auto bits = w.bitsPerSample;
+        require((w.translatedFormatTag == DR_WAVE_FORMAT_PCM &&
+                 (bits == 8 || bits == 16 || bits == 24 || bits == 32)) ||
+                (w.translatedFormatTag == DR_WAVE_FORMAT_IEEE_FLOAT && (bits == 32 || bits == 64)));
+        require(w.fmt.blockAlign == w.channels * bits / 8 && w.fmt.blockAlign &&
+                w.dataChunkDataSize % w.fmt.blockAlign == 0);
+        return Converter{}.run(
+            w.sampleRate, w.channels, w.totalPCMFrameCount,
+            [&](float* out, size_t n) { return drwav_read_pcm_frames_f32(&w, n, out); });
+    }
+    if (magic == "fLaC") {
+        std::unique_ptr<drflac, decltype(&drflac_close)> f(
+            drflac_open(readBytes, seekBytes, tellBytes, &file, nullptr), drflac_close);
+        require(bool(f));
+        return Converter{}.run(
+            f->sampleRate, f->channels, f->totalPCMFrameCount,
+            [&](float* out, size_t n) { return drflac_read_pcm_frames_f32(f.get(), n, out); });
+    }
+    require(magic.starts_with("ID3") || (header[0] == 0xff && (header[1] & 0xe6) == 0xe2));
+    Handle<drmp3, drmp3_uninit> mp3;
+    auto& m = mp3.data;
+    mp3.opened = drmp3_init(&m, readBytes, seekBytes, tellBytes, nullptr, &file, nullptr);
+    require(mp3.opened);
+    // dr_mp3 already skips encoder delay and padding for tagged streams.
+    uint64_t expected = 0;
+    if (m.totalPCMFrameCount != DRMP3_UINT64_MAX) {
+        uint64_t trim = uint64_t(m.delayInPCMFrames) + m.paddingInPCMFrames;
+        require(m.totalPCMFrameCount > trim);
+        expected = m.totalPCMFrameCount - trim;
+    }
+    return Converter{}.run(m.sampleRate, m.channels, expected, [&](float* out, size_t n) {
+        auto count = drmp3_read_pcm_frames_f32(&m, n, out);
+        require(!count || (m.mp3FrameChannels == m.channels && m.mp3FrameSampleRate == m.sampleRate));
+        return count;
+    });
+}
 } // namespace
+
 Loaded decode(const std::filesystem::path& path) {
     Loaded result;
     try {
         FileSnapshot file(path);
         result.ref = file.ref;
-        result.sample = std::make_unique<Sample>(Decoder{}.run(file));
+        auto audio = decodeSnapshot(file);
+        require(!file.failed(), "Cannot read sample snapshot");
+        result.sample = std::make_unique<Sample>(std::move(audio));
     } catch (const std::exception& e) {
         result.error = e.what();
     }

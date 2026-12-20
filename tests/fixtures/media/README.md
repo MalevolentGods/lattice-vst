@@ -1,5 +1,6 @@
-These are original 440 Hz test tones for redistribution with Lattice under
-GPL-3.0-or-later. No recording or third-party samples are included. Regenerate
-the short fixtures with `python3 tools/reference/media.py --generate /path/to/ffmpeg`
-using FFmpeg 7.1 with libmp3lame. The full test build verifies their hashes and
-stages the remaining generated boundary and failure cases offline.
+These original 440 Hz tones are distributed with Lattice under GPL-3.0-or-later.
+No recordings or third-party samples are included. The short encoded files
+and their SHA-256 manifest are checked in. Run
+`python3 tools/reference/media.py --stage build/full/fixtures` to verify and
+stage them and generate duration, channel-count and damaged-file cases
+offline. AAC and M4A files are rejection fixtures.

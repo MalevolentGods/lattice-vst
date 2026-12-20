@@ -15,7 +15,7 @@ The five [clarifications](spec.md#clarifications) govern the design. Distribute 
 | Area | Planned choice |
 |---|---|
 | Language and build | C++20, CMake 3.25+, CTest, Python 3.11+ for full-build preparation. Apple Clang and MSVC. |
-| Dependencies | Pinned Grids resources and reference arithmetic, native Steinberg VST3 SDK with VSTGUI, private FFmpeg 8.1.4 libraries and nlohmann/json 3.12.0. [Research and provenance](research.md) records the selections. |
+| Dependencies | Pinned Grids resources and reference arithmetic, native Steinberg VST3 SDK with VSTGUI, dr_libs, miniaudio and nlohmann/json 3.12.0. [Research and provenance](research.md) records the selections. |
 | Storage | Versioned UTF-8 component state, external sample files identified by SHA-256, compiled factory bank and atomic per-user preset files. No embedded kit or online services. |
 | Testing | DAW-free core and reference traces, SDK module harness, guarded callback tests, media and state fixtures, focused host journeys and visual review. |
 | Target platform | Initial native validation on Apple silicon macOS with installed OpenStudio and Windows x64 on Zeus with one compatible VST3 host. These are validation targets, with no claim of wider OS or architecture coverage. |
@@ -78,7 +78,7 @@ tests/
 ├── fixtures/              # Reference traces, portable state and audio cases
 └── integration/           # Host, worker, import and storage boundaries
 tools/
-├── prepare.py             # Verify locked dependencies and build codecs
+├── prepare.py             # Verify locked dependencies
 ├── reference/             # Extraction and independent fixture generation
 └── host/                  # SDK test host and callback instrumentation
 ```

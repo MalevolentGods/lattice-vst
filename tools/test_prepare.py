@@ -1,25 +1,18 @@
 import tempfile
 import unittest
 from pathlib import Path
-from prepare import verify, check_config, ALLOWED
+from prepare import verify, LOCK
 
 
 class InputTests(unittest.TestCase):
-    def test_codec_policy(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
-            config = path / 'config.h'
-            components = path / 'config_components.h'
-            entries = ''.join(f'#define CONFIG_{name.upper()}_{kind.upper()} 1\n'
-                              for kind, names in ALLOWED.items() for name in names.split(','))
-            config.write_text('#define FFMPEG_LICENSE "LGPL version 3 or later"\n')
-            components.write_text(entries)
-            check_config(path)
-            for bad in ['NETWORK', 'FILE_PROTOCOL', 'ALAC_DECODER', 'AAC_DECODER',
-                        'AAC_PARSER', 'AAC_DEMUXER', 'MOV_DEMUXER', 'GPL', 'LIBX264']:
-                with self.subTest(bad), self.assertRaises(ValueError):
-                    components.write_text(entries + f'#define CONFIG_{bad} 1\n')
-                    check_config(path)
+    def test_audio_inputs(self):
+        files = LOCK['files']
+        self.assertFalse(any('ffmpeg' in name for name in files))
+        for lib in ('dr_wav', 'dr_mp3', 'dr_flac', 'miniaudio'):
+            entry = files[f'audio/{lib}.h']
+            self.assertEqual(entry['license'], 'MIT-0')
+            self.assertRegex(entry['url'], r'/[0-9a-f]{40}/')
+            self.assertRegex(entry['sha256'], r'^[0-9a-f]{64}$')
 
     def test_input_drift(self):
         with tempfile.TemporaryDirectory() as folder:

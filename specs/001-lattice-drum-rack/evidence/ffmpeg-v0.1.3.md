@@ -77,7 +77,7 @@ functional rebuilds, not identical compiler output or a DAW listening test.
    on the tree and prefix. Check that the marker is present in the new
    avcodec archive.
 4. Run `python /path/to/relink_release.py /path/to/install/lib` from the
-   extracted source root. The [helper](../../../tools/relink_release.py)
+   extracted source root. The helper in commit `11bcfa8`
    was added after v0.1.3. It uses all 16 Lattice module objects and the
    application and SDK libraries from `records/build`, and the four
    replacement codec libraries. The clean build supplies bundle metadata.

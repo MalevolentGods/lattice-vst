@@ -10,6 +10,7 @@ class FileSnapshot {
     int64_t pos{}, size{};
 
   public:
+    bool failed() const { return spill && std::ferror(spill.get()); }
     SampleRef ref;
     explicit FileSnapshot(const std::filesystem::path&);
     static int read(void*, uint8_t*, int);
