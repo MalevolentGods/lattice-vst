@@ -1,3 +1,64 @@
 # Lattice
 
-Lattice is a complex topographic trigger sequencer for drum patterns. As opposed to most x0x style sequencers, Lattice involves no actual programming in itself. Lattice has machine learned thousands of different drum beats present in modern music and organized them into a map. As one moves through the map with the panel knobs, different rhythms emerge based off of its "location" in the map. Along with this is a "density" control, which decides how many of the hits actually happen, and how many hits are dropped. There are MIDI inputs for every control, providing evolving and shifting grooves. There is even built in randomness if all ones modulation sources are being used for other things. The Accent outputs have different patterns than the Trigger outputs, and when combined into a drum voice with accent inputs, the results are extremely musical. All types of rhythms are accessible, from four on the floor beats, to strange shifting time signatures, all intuitively accessed on the front panel.
+**A VST3 drum sequencer by Malevolent Gods** · Preview for macOS (Apple silicon) and Windows (x64)
+
+Drag a point across a rhythm map to change the beat, or give the kick, snare and hats different cycle lengths and listen as they drift apart and line up again. Lattice follows your DAW’s tempo and song position. Play your own samples, send MIDI to another instrument, or do both.
+
+**Bring your own sounds.** The seven factory grooves contain rhythms. The six sample slots start empty.
+
+## Install the preview
+
+If you have repository access, open the [v0.1.1 preview build](https://github.com/MalevolentGods/lattice-vst/actions/runs/50581941241) and download the artifact for your platform under **Artifacts**. Unpack it, then extract the archive whose name ends in `macos-arm64.tar.gz` or `windows-x64.zip`.
+
+Close your DAW and copy the entire `Lattice.vst3` bundle into the folder for your system.
+
+| Platform | VST3 folder |
+| --- | --- |
+| macOS | `~/Library/Audio/Plug-Ins/VST3` |
+| Windows | `C:\Program Files\Common Files\VST3` |
+
+Reopen your DAW, rescan plug-ins and look for **Lattice** under **Malevolent Gods**. The Mac preview is ad hoc signed. The Windows preview is unsigned.
+
+## Make your first beat
+
+1. Insert Lattice on an instrument track. Choose **Audio only** in the header and select **Preset → Factory → Init**.
+2. Open **Browse samples**. Drag a kick, snare and closed hi-hat onto the three **Main** slots in the top row. Click **Preview** on each to check the sound.
+3. Press **Play** in your DAW. Drag the gold point across the map and turn the **Density** dials to change how often each part hits.
+4. Drop a clap onto **Snare / Accent** in the bottom row. Listen for the clap doubling the stronger snare hits. Use **Level** to blend it in or **Mute** to hear the difference.
+
+Each slot accepts one local mono or stereo **WAV, FLAC, MP3 or AAC** file up to **30 seconds** long. AAC can be standalone ADTS (`.aac`) or MPEG-4 audio (`.m4a`).
+
+## Explore the two modes
+
+Click **Map / 32 steps** or **Euclidean** at the top left to switch modes. The bottom row changes roles with the mode.
+
+| Mode | What to try | What the bottom row plays |
+| --- | --- | --- |
+| **Map** | Choose **Late Train** and adjust **Swing** to hear the timing shift. | Accents that land with stronger main hits. |
+| **Euclidean** | Choose **Three Against Seven** and follow the three rings through their 3-, 5- and 7-step cycles. | The first step of each cycle, even at zero density. |
+
+To reuse a beat with another kit, choose **Preset → Save preset**. Find it later under **User**. Loading a groove keeps your current samples, levels, MIDI routes and controller assignments.
+
+## Play another instrument
+
+Choose **MIDI only** to drive another instrument, or **Both** to layer it with your samples. In **MIDI settings**, enable the sends you want and drag each channel, note or velocity value to edit it. In your DAW, route Lattice’s MIDI output to the receiving instrument and enable monitoring on that track. MIDI sends work even with empty sample slots.
+
+To control a dial from hardware, right-click it and assign a MIDI channel and CC number. Your DAW must support VST3 controller mapping.
+
+## Keyboard shortcuts
+
+With the editor focused, press **P** for presets, **B** to browse samples or **R** for MIDI routing. Use **Tab** and **Shift+Tab** to move the gold underline. Press **Enter** to select an item or **Esc** to close the panel. In the browser, select a file, then choose a slot and press **Enter** to load it.
+
+To map a control, use **Tab** to focus it and press **M**. Adjust the channel and CC with the arrow keys, then tab to **Assign** or **Clear** and press **Enter**. Hold **Shift** while adjusting a number in either MIDI panel to change it by ten.
+
+## Troubleshooting
+
+- **Preview works but the beat is silent.** Start the DAW transport and check that **Bypass** is off. Incoming MIDI notes don’t trigger the rack. In OpenStudio, keep a clip on the timeline so playback continues.
+- **Preview is silent while stopped.** Some hosts suspend processing when stopped. Start playback and try again. Preview plays locally and sends no MIDI.
+- **A sample is missing or changed.** Songs reference external audio files. Keep the files with your project when moving it. Choose **Relink** to locate a moved file. Choose **Accept change** only if you want to use the replacement.
+
+## Project and license
+
+See the [build and testing guide](specs/001-lattice-drum-rack/quickstart.md) and [preview validation notes](specs/001-lattice-drum-rack/evidence/release.md).
+
+The Grids rhythm map and reference generator are by Emilie Gillet. Copyright 2026 Lattice contributors. Lattice is licensed under the [GNU GPL version 3 or later](LICENSE) and comes without warranty. See the [third-party notices and distribution review](THIRD_PARTY_NOTICES.md) before redistributing a build.

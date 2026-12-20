@@ -1,0 +1,10 @@
+* text=auto
+*.csv text eol=lf
+*.json text eol=lf
+*.py text eol=lf
+*.h text eol=lf
+*.wav binary
+*.flac binary
+*.mp3 binary
+*.aac binary
+*.m4a binary

@@ -1,0 +1,219 @@
+[
+  {
+    "name": "Init",
+    "pattern": {
+      "euclidean": {
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "length": [
+          16,
+          16,
+          16
+        ]
+      },
+      "map": {
+        "amount": 0.0,
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "variation": "randomness",
+        "x": 0.5,
+        "y": 0.5
+      },
+      "mode": "map",
+      "seed": "000000000000002a"
+    },
+    "description": "Hear all six slots. Listen for both ordinary and layered snares."
+  },
+  {
+    "name": "Four Corners",
+    "pattern": {
+      "euclidean": {
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "length": [
+          16,
+          16,
+          16
+        ]
+      },
+      "map": {
+        "amount": 0.0,
+        "density": [
+          0.3137254901960784,
+          0.3137254901960784,
+          0.3137254901960784
+        ],
+        "variation": "randomness",
+        "x": 0.5,
+        "y": 0.0
+      },
+      "mode": "map",
+      "seed": "000000000000002a"
+    },
+    "description": "Follow four steady kicks under a sparse beat."
+  },
+  {
+    "name": "Cross Traffic",
+    "pattern": {
+      "euclidean": {
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "length": [
+          16,
+          16,
+          16
+        ]
+      },
+      "map": {
+        "amount": 0.0,
+        "density": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "variation": "randomness",
+        "x": 0.0,
+        "y": 1.0
+      },
+      "mode": "map",
+      "seed": "000000000000002a"
+    },
+    "description": "Hear the hats fill gaps between the snares."
+  },
+  {
+    "name": "Double Thread",
+    "pattern": {
+      "euclidean": {
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "length": [
+          16,
+          16,
+          16
+        ]
+      },
+      "map": {
+        "amount": 0.0,
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "variation": "randomness",
+        "x": 0.7529411764705882,
+        "y": 0.0
+      },
+      "mode": "map",
+      "seed": "000000000000002a"
+    },
+    "description": "Watch all eight hat accents light the second row."
+  },
+  {
+    "name": "Late Train",
+    "pattern": {
+      "euclidean": {
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "length": [
+          16,
+          16,
+          16
+        ]
+      },
+      "map": {
+        "amount": 1,
+        "density": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "variation": "swing",
+        "x": 1.0,
+        "y": 0.0
+      },
+      "mode": "map",
+      "seed": "000000000000002a"
+    },
+    "description": "Listen to the in-between hits move with the swing."
+  },
+  {
+    "name": "Seed 42",
+    "pattern": {
+      "euclidean": {
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "length": [
+          16,
+          16,
+          16
+        ]
+      },
+      "map": {
+        "amount": 1,
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "variation": "randomness",
+        "x": 0.5,
+        "y": 0.5
+      },
+      "mode": "map",
+      "seed": "000000000000002a"
+    },
+    "description": "Hear the density change each bar and repeat on a loop."
+  },
+  {
+    "name": "Three Against Seven",
+    "pattern": {
+      "euclidean": {
+        "length": [
+          3,
+          5,
+          7
+        ],
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "map": {
+        "amount": 0.0,
+        "density": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "variation": "randomness",
+        "x": 0.5,
+        "y": 0.5
+      },
+      "mode": "euclidean",
+      "seed": "000000000000002a"
+    },
+    "description": "Follow the three cycle starts as they move apart and meet again."
+  }
+]

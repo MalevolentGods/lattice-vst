@@ -1,0 +1,95 @@
+{
+  "sdk": {
+    "url": "https://github.com/steinbergmedia/vst3sdk.git",
+    "revision": "3cdf9ca5d1f5b1b21e0a86832aa4abe55607bd96",
+    "tree": "38343890fd1a0cedd48b7ec80ef17da15231b6c8",
+    "license": "MIT",
+    "notice": "e86d79e19e4a33ebc442d2e0d083887dfc75a2a8de9fe17eeddedb84810ad74e",
+    "modules": {
+      "base": {
+        "revision": "fcf9da0bd27a16f7f03773a3a39822f28f5c8477",
+        "tree": "a0d44d03448ad45786314f98e48b37ac741c32ff",
+        "license": "MIT",
+        "notice": "e86d79e19e4a33ebc442d2e0d083887dfc75a2a8de9fe17eeddedb84810ad74e"
+      },
+      "cmake": {
+        "revision": "054c9143cbb8d47fc4694e473f2ee3b4d951a8f5",
+        "tree": "66e270515fda6819074add0e0218c00bb8707736",
+        "license": "MIT",
+        "notice": "e86d79e19e4a33ebc442d2e0d083887dfc75a2a8de9fe17eeddedb84810ad74e"
+      },
+      "doc": {
+        "revision": "8bfca19d3b76a61d093951ba9297047f544caea1",
+        "tree": "f65efbf9ff79820cdf46ef736a849144c0f651d6",
+        "license": "MIT",
+        "notice": "e86d79e19e4a33ebc442d2e0d083887dfc75a2a8de9fe17eeddedb84810ad74e"
+      },
+      "pluginterfaces": {
+        "revision": "4f547e8e102b47de4a8b8aaf343c73b700786372",
+        "tree": "3a72116929403d82ea37efafe2540926008822c9",
+        "license": "MIT",
+        "notice": "e86d79e19e4a33ebc442d2e0d083887dfc75a2a8de9fe17eeddedb84810ad74e"
+      },
+      "public.sdk": {
+        "revision": "586dc5e6c8012c3e4b01c79389375cbe96bdb1da",
+        "tree": "b4cae9f995e3c5c3408e1f87cc81c6564bac56a3",
+        "license": "MIT",
+        "notice": "e86d79e19e4a33ebc442d2e0d083887dfc75a2a8de9fe17eeddedb84810ad74e"
+      },
+      "tutorials": {
+        "revision": "33b73dfbb87f3fde3bce8c0a10cae934dc66ad34",
+        "tree": "fea0caf5b74e553b3991c94c759376574070f82d",
+        "license": "MIT",
+        "notice": "see SDK root"
+      },
+      "vstgui4": {
+        "revision": "5db272256172557818b6158cf0bb2c4410bddb25",
+        "tree": "c4e6f10e0ab8959cb36a93559cabd3d5e96fd4eb",
+        "license": "BSD-3-Clause",
+        "notice": "605bcd2152176b365cf0ba6cca331a988fa885b4f43f20ceff4e264e6576ca66"
+      }
+    }
+  },
+  "files": {
+    "grids/pattern_generator.cc": {
+      "url": "https://raw.githubusercontent.com/pichenettes/eurorack/f4cfa7697095a28d292bff758beb51deb49b5a86/grids/pattern_generator.cc",
+      "sha256": "33bea2b5233a6becf86a70b455dfba5ffa4a831dd7fdcd3a8ebaac61a722ddd5",
+      "license": "GPL-3.0-or-later"
+    },
+    "grids/pattern_generator.h": {
+      "url": "https://raw.githubusercontent.com/pichenettes/eurorack/f4cfa7697095a28d292bff758beb51deb49b5a86/grids/pattern_generator.h",
+      "sha256": "d0a2038d01289a2a554658e8832d099e2c47459ee26d31a61ab92c9f92a3d3ef",
+      "license": "GPL-3.0-or-later"
+    },
+    "grids/resources.cc": {
+      "url": "https://raw.githubusercontent.com/pichenettes/eurorack/f4cfa7697095a28d292bff758beb51deb49b5a86/grids/resources.cc",
+      "sha256": "02c4911d1ee940f921d50207c25a39d911c3f6af9ace87869e7e667954c63265",
+      "license": "GPL-3.0-or-later"
+    },
+    "grids/resources.h": {
+      "url": "https://raw.githubusercontent.com/pichenettes/eurorack/f4cfa7697095a28d292bff758beb51deb49b5a86/grids/resources.h",
+      "sha256": "6e8336201289594f1cea40e09c87ae960151465ef79dcdd5d72bd3ac66995b0b",
+      "license": "GPL-3.0-or-later"
+    },
+    "avrlib/op.h": {
+      "url": "https://raw.githubusercontent.com/pichenettes/avril/276b2887e4110ca913294fcbb313163dfb28a448/op.h",
+      "sha256": "23f810d4673744c2a81ffa986d53e4005898543fe2829cf3bfa25a9f4c7cb275",
+      "license": "GPL-3.0-or-later"
+    },
+    "json/single_include/nlohmann/json.hpp": {
+      "url": "https://raw.githubusercontent.com/nlohmann/json/55f93686c01528224f448c19128836e7df245f72/single_include/nlohmann/json.hpp",
+      "sha256": "aaf127c04cb31c406e5b04a63f1ae89369fccde6d8fa7cdda1ed4f32dfc5de63",
+      "license": "MIT"
+    },
+    "json/LICENSE.MIT": {
+      "url": "https://raw.githubusercontent.com/nlohmann/json/55f93686c01528224f448c19128836e7df245f72/LICENSE.MIT",
+      "sha256": "46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603",
+      "license": "MIT"
+    },
+    "ffmpeg-8.1.4.tar.xz": {
+      "url": "https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz",
+      "sha256": "8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac",
+      "license": "LGPL-3.0-or-later (configured subset)"
+    }
+  }
+}
