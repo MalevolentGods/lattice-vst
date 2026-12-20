@@ -156,7 +156,7 @@ def package(build, codec_log, revision):
     verify(ROOT / 'LICENSE', '3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986')
     text = (ROOT / 'THIRD_PARTY_NOTICES.md').read_text()
     for token in ('Grids', 'avrlib', 'VST3 SDK', 'VSTGUI', 'JSON for Modern C++', 'FFmpeg 8.1.4',
-                  'AAC', 'LGPL', 'GPL-3.0-or-later', 'BSD-3-Clause', 'MIT'):
+                  'LGPL', 'GPL-3.0-or-later', 'BSD-3-Clause', 'MIT'):
         if token not in text:
             raise ValueError('Missing notice for ' + token)
     for name, entry in LOCK['files'].items():

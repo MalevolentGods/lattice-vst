@@ -30,7 +30,7 @@ Reopen your DAW, rescan plug-ins and look for **Lattice** under **Malevolent God
 
 *This kit uses your own samples. Try the Density settings shown here — 47% kick, 58% snare and 76% hats — then move the gold point to hear the rhythm change.*
 
-Each slot accepts one local mono or stereo **WAV, FLAC, MP3 or AAC** file up to **30 seconds** long. AAC can be standalone ADTS (`.aac`) or MPEG-4 audio (`.m4a`).
+Each slot accepts one local mono or stereo **WAV, FLAC or MP3** file up to **30 seconds** long.
 
 ## Explore the two modes
 
@@ -67,6 +67,7 @@ To map a control, use **Tab** to focus it and press **M**. Adjust the channel an
 
 - **Preview works but the beat is silent.** Start the DAW transport and check that **Bypass** is off. Incoming MIDI notes don’t trigger the rack. In OpenStudio, keep a clip on the timeline so playback continues.
 - **Preview is silent while stopped.** Some hosts suspend processing when stopped. Start playback and try again. Preview plays locally and sends no MIDI.
+- **An older kit uses AAC or M4A.** Builds after v0.1.2 leave those slots silent and keep the original file references. Convert each sample to WAV or FLAC outside Lattice, drag the converted file onto its slot and save a copy of the project. Renaming the extension won’t convert the audio.
 - **A sample is missing or changed.** Songs reference external audio files. Keep the files with your project when moving it. Choose **Relink** to locate a moved file. Choose **Accept change** only if you want to use the replacement.
 
 ## Project and license

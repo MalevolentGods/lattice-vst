@@ -39,7 +39,7 @@ void test() {
     p.value.assignments[1] = {22, 10, 119};
     int i = 0;
     for (auto name :
-         {"1-int.wav", "2-float.wav", "1-tone.flac", "2-vbr.mp3", "1-tone.m4a", "2-tone.aac"}) {
+         {"1-int.wav", "2-float.wav", "1-tone.flac", "2-vbr.mp3", "2-tone.flac", "1-vbr.mp3"}) {
         p.samples[i] = decode(root / name).ref;
         p.value.slots[i].send.channel = i + 1;
         p.value.slots[i].level = .4 + i * .1;

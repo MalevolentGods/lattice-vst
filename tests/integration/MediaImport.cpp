@@ -6,8 +6,7 @@ using namespace lattice;
 void test() {
     std::filesystem::path root = FIXTURES;
     for (int channels : {1, 2})
-        for (auto file :
-             {"int.wav", "float.wav", "tone.flac", "vbr.mp3", "tone.aac", "tone.m4a", "high.wav"}) {
+        for (auto file : {"int.wav", "float.wav", "tone.flac", "vbr.mp3", "high.wav"}) {
             auto path = root / (std::to_string(channels) + "-" + file);
             CHECK(std::filesystem::is_regular_file(path));
             auto result = decode(path);
@@ -26,6 +25,10 @@ void test() {
             }
             CHECK(rises >= 35 && rises <= 38);
         }
+    for (auto name : {"1-tone.aac", "2-tone.aac", "1-tone.m4a", "2-tone.m4a", "aac-renamed.mp3"}) {
+        auto rejected = decode(root / name);
+        CHECK(!rejected.sample && !rejected.error.empty() && rejected.ref.sha256.size() == 64);
+    }
     auto limit = decode(root / "limit.wav");
     CHECK(limit.sample && limit.sample->left.size() == 1440000);
     for (auto file : {"long.wav", "fake.wav", "broken.wav", "empty.wav", "surround.wav", "2-alac.m4a"}) {

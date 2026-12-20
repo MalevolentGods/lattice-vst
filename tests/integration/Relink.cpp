@@ -107,5 +107,21 @@ void test() {
     w.wait();
     hit(true);
     CHECK(w.project().samples[0] == tagged.ref);
+    for (auto fileName : {"1-tone.aac", "2-tone.m4a"}) {
+        auto unsupported = root / fileName;
+        auto before = w.project().samples[0];
+        CHECK(w.drop(0, {utf8(unsupported)}));
+        w.wait();
+        hit(true);
+        CHECK(!w.error(0).empty() && w.project().samples[0] == before);
+
+        project.samples[0] = decode(unsupported).ref;
+        CHECK(w.restore(project, false));
+        hit(false);
+        CHECK(w.drop(0, {utf8(root / "1-tone.flac")}));
+        w.wait();
+        hit(true);
+        CHECK(w.project().samples[0]->name == "1-tone.flac");
+    }
     fs::remove_all(dir);
 }

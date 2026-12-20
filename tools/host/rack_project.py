@@ -34,7 +34,7 @@ def percussion(encoder):
     directory.mkdir(parents=True, exist_ok=True)
     files = [('Kick.wav', 'pcm_s16le'), ('Snare.wav', 'pcm_f32le'),
              ('Closed hat.flac', 'flac'), ('Sub.mp3', 'libmp3lame'),
-             ('Clap.m4a', 'aac'), ('Open hat.aac', 'aac')]
+             ('Clap.wav', 'pcm_s16le'), ('Open hat.flac', 'flac')]
     for index, (name, codec) in enumerate(files):
         randomizer = random.Random(42 + index)
         prev = 0
@@ -66,7 +66,7 @@ def percussion(encoder):
 def kit(encoder=None):
     project = json.loads((ROOT / 'tests/fixtures/state/v1.project.json').read_bytes())
     filenames = ['1-int.wav', '2-float.wav', '1-tone.flac',
-                 '2-vbr.mp3', '1-tone.m4a', '2-tone.aac']
+                 '2-vbr.mp3', '2-tone.flac', '1-vbr.mp3']
     paths = percussion(encoder) if encoder else (ROOT / 'build/full/fixtures' / n for n in filenames)
     for slot, path in zip(project['performance']['slots'], paths, strict=True):
         slot['sample'] = dict(name=path.name, path=str(path),

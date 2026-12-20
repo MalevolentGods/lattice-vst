@@ -3,7 +3,7 @@
 Keep mac.tar.gz and source.tar.gz together. Verify both with
 `shasum -a 256 -c SHA256SUMS` in their directory before extracting.
 Unpack each into a separate new empty directory. Both carry the same
-REVISION and notices. Distribution is on hold pending the AAC review.
+REVISION and notices. Check THIRD_PARTY_NOTICES.md before redistribution.
 
 ## Rebuild from preferred source
 

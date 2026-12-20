@@ -94,6 +94,14 @@ static void roundtrip(IComponent& component, IAudioProcessor& processor, IEditCo
           state.slots[4].status == "Empty");
     CHECK(encode(worker.project()) == encode(p));
     CHECK(!state.slots[3].proposed.sha256.empty());
+    // Older projects keep their unsupported references without disrupting other slots.
+    auto legacy = p;
+    for (auto file : {"1-tone.m4a", "2-tone.aac"}) {
+        legacy.samples[4] = decode(std::filesystem::path(FIXTURES) / file).ref;
+        CHECK(worker.restore(legacy, false));
+        CHECK(worker.state().slots[4].status == "Error" && worker.state().slots[0].status == "Ready");
+        CHECK(encode(worker.project()) == encode(legacy));
+    }
     auto foreign = p;
     foreign.samples[0]->path = R"(Z:\Unresolved\音.wav)";
     CHECK(worker.restore(foreign, false));
@@ -120,14 +128,13 @@ static void roundtrip(IComponent& component, IAudioProcessor& processor, IEditCo
     CHECK(processor.process(b.data) == kResultOk && b.bus.silenceFlags == 0);
     CHECK(b.floats[0][12] != 0 && b.floats[1][12] == b.floats[0][12]);
     for (auto file :
-         {"1-int.wav", "2-float.wav", "1-tone.flac", "1-tone.m4a", "2-tone.aac", "2-vbr.mp3"}) {
+         {"1-int.wav", "2-float.wav", "1-tone.flac", "2-tone.flac", "1-vbr.mp3", "2-vbr.mp3"}) {
         p.samples[0] = decode(std::filesystem::path(FIXTURES) / file).ref;
         auto replacement = encode(p);
         MemoryStream live(replacement.data(), replacement.size());
         CHECK(component.setState(&live) == kResultOk);
         b.context({});
         CHECK(processor.process(b.data) == kResultOk);
-        // ADTS includes an encoder delay. Verify sound after priming.
         double peak = 0;
         for (int k = 1; k < 40; ++k) {
             b.context(timeline::at({}, 64 * k));

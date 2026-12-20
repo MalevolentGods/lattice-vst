@@ -78,8 +78,7 @@ void Surface::drawSlot(Paint& g, int i) {
                    ? (confirm ? "Use " + ctl.proposed[i] + "?" : "Locate the original sample")
                    : ctl.errors[i],
                gold, 13);
-        g.text({x + 12, y + 123, x + 321, y + 142}, "MP3 / WAV / FLAC / AAC · Up to 30 seconds", soft,
-               13);
+        g.text({x + 12, y + 123, x + 321, y + 142}, "WAV / FLAC / MP3 · Up to 30 seconds", soft, 13);
         return;
     }
     double row = y + (ctl.errors[i].empty() ? 14 : 0);
@@ -92,8 +91,7 @@ void Surface::drawSlot(Paint& g, int i) {
     g.line({x + 225, row + 106}, {x + 225 + s.level * 90, row + 106}, color, 3);
     if (!ctl.errors[i].empty()) {
         g.text({x + 12, y + 110, x + 321, y + 126}, ctl.errors[i], gold, 13);
-        g.text({x + 12, y + 126, x + 321, y + 142}, "MP3 / WAV / FLAC / AAC · Up to 30 seconds", soft,
-               13);
+        g.text({x + 12, y + 126, x + 321, y + 142}, "WAV / FLAC / MP3 · Up to 30 seconds", soft, 13);
     }
 }
 void Surface::browseDown(CPoint pos, bool keyboard) {
@@ -168,18 +166,18 @@ void Surface::draw(CDrawContext* c) {
         drawMap(g);
     for (int i = 0; i < 6; ++i)
         drawSlot(g, i);
-    g.text(
-        {24, 726, 758, 755},
-        ctl.invalidState ? "Invalid or unsupported project state. Previous settings retained."
-        : browsing && keyboardFile >= 0
-            ? "Choose a sample slot with Tab or arrows, then Enter to load. Esc cancels."
-        : browsing && relinkSlot >= 0 ? "Select a file to relink slot " +
-                                            std::to_string(relinkSlot + 1) + " or choose Done to cancel."
-        : !routeError.empty()         ? routeError
-        : settings ? routingHelp
-                   : "Drop MP3, WAV, FLAC or AAC up to 30 s   /   Right-click a control for MIDI   /   "
-                     "Tab to edit",
-        routeError.empty() ? soft : gold, 13);
+    g.text({24, 726, 758, 755},
+           ctl.invalidState ? "Invalid or unsupported project state. Previous settings retained."
+           : browsing && keyboardFile >= 0
+               ? "Choose a sample slot with Tab or arrows, then Enter to load. Esc cancels."
+           : browsing && relinkSlot >= 0
+               ? "Select a file to relink slot " + std::to_string(relinkSlot + 1) +
+                     " or choose Done to cancel."
+           : !routeError.empty() ? routeError
+           : settings ? routingHelp
+                      : "Drop WAV, FLAC or MP3 up to 30 s   /   Right-click a control for MIDI   /   "
+                        "Tab to edit",
+           routeError.empty() ? soft : gold, 13);
     g.button({764, 724, 895, 755}, "MIDI settings", settings);
     g.button({904, 724, 1056, 755}, "Browse samples", browsing);
     drawFocus(g);

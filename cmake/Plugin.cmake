@@ -71,6 +71,12 @@ endif()
 file(GLOB support CONFIGURE_DEPENDS src/media/*.cpp src/state/*.cpp src/editor/Rack.cpp src/editor/Layout.cpp src/editor/Activity.cpp)
 add_library(lattice_support STATIC ${support})
 set(codecs "${PROJECT_SOURCE_DIR}/.cache/codecs")
+# A direct CMake build can otherwise reuse the AAC-enabled libraries from v0.1.2.
+file(STRINGS "${codecs}/config_components.h" legacy_codecs
+    REGEX "^#define CONFIG_(AAC_(DECODER|PARSER|DEMUXER)|MOV_DEMUXER) 1$")
+if(legacy_codecs)
+    message(FATAL_ERROR "Move .cache/codecs aside and rerun python3 tools/prepare.py --locked")
+endif()
 target_link_libraries(lattice_support PUBLIC lattice_engine)
 target_include_directories(lattice_support PRIVATE "${codecs}/include" .cache/json/single_include)
 foreach(lib avformat avcodec swresample avutil)

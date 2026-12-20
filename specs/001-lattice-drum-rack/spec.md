@@ -3,7 +3,7 @@
 **Feature Branch** `main`\
 **Created** 2026-12-19\
 **Status** Draft\
-**Input** Create Lattice, a VST successor to Grids. Let musicians explore a rhythm map, drop MP3, WAV, FLAC or AAC sounds onto six sample slots and drive other instruments over MIDI. Include a range of factory grooves and let musicians save their own presets without embedding audio. Translate the hardware controls into musical controls. Give Lattice the shared visual style of Cumulus and Marbls, with interwoven mesh artwork of its own.
+**Input** Create Lattice, a VST successor to Grids. Let musicians explore a rhythm map, drop WAV, FLAC or MP3 sounds onto six sample slots and drive other instruments over MIDI. Include a range of factory grooves and let musicians save their own presets without embedding audio. Translate the hardware controls into musical controls. Give Lattice the shared visual style of Cumulus and Marbls, with interwoven mesh artwork of its own.
 
 ## Clarifications
 
@@ -32,7 +32,7 @@ A producer drops a kick, snare and closed hat onto the first row, then layers a 
 3. **Given** a fixed map position with variation off, **When** the producer takes hat density to zero and restores it, **Then** both hat layers disappear and return while kick and snare retain their timing.
 4. **Given** a playing kit, **When** the producer replaces a sound, then tries a damaged file, **Then** the valid replacement plays on subsequent hits, the damaged file is identified and the groove continues with the valid kit.
 5. **Given** stopped transport and both outputs enabled, **When** the producer auditions a loaded slot, **Then** only that sound plays once, the pattern stays put and the receiving instrument remains silent.
-6. **Given** a kit containing MP3, WAV, FLAC and AAC files, **When** the producer auditions each sound, plays the pattern and reopens the project with the files available, **Then** all four formats play at their original pitch and retain their slot assignments.
+6. **Given** a kit containing WAV, FLAC and MP3 files, **When** the producer auditions each sound, plays the pattern and reopens the project with the files available, **Then** all three formats play at their original pitch and retain their slot assignments.
 
 ---
 
@@ -113,7 +113,7 @@ A producer tries a straight beat, a swung groove and a pattern with unequal cycl
 
 - A hit exactly at the loop start plays once per pass. The loop end belongs to the next passage and never plays just before the wrap. Seeking between hits does not replay the previous hit.
 - If a recording exceeds 30 seconds, reject it without trimming, show the 30-second limit beside the slot and keep the existing sound playable.
-- Multiple files dropped on one slot, an unreadable file or an unsupported format leave the current sound intact. Show the reason and the four supported formats beside the target. Renaming an unsupported file does not make it playable.
+- Multiple files dropped on one slot, an unreadable file or an unsupported format leave the current sound intact. Show the reason and the three supported formats beside the target. Renaming an unsupported file does not make it playable.
 - With an empty rack, selecting a preset shows rhythm activity and a hint to drop samples or enable MIDI. It never reports missing factory sounds. A blank preset name prompts for a name. A damaged or unsupported preset leaves the current performance intact and explains the failure.
 - If transport position or tempo becomes unusable, silence generated playback and release notes. Resume at the current song position when timing returns, without catching up missed hits.
 - Ignore malformed controller input. If the host cannot accept all outgoing events, prioritize releases, suppress excess starts, indicate overflow and retry outstanding releases at the first opportunity. Keep local playback running.
@@ -143,7 +143,7 @@ A producer tries a straight beat, a swung groove and a pattern with unequal cycl
   | Snare | 2 | 5 | Snare accent | Part 2 cycle start |
   | Hat | 3 | 6 | Hat accent | Part 3 cycle start |
 
-- **FR-009** Each slot MUST accept one local mono or stereo file of up to and including 30 seconds by drag and drop on both platforms. Supported audio formats are MP3, WAV, FLAC and AAC, including unprotected AAC in .aac and .m4a files. Show the target before release and its loading, ready, empty, missing, changed or error state afterward. Permit replacement, clearing, level adjustment, audio mute and local audition. Audition MUST work while stopped without sending MIDI or advancing the pattern.
+- **FR-009** Each slot MUST accept one local mono or stereo file of up to and including 30 seconds by drag and drop on both platforms. Supported audio formats are WAV, FLAC and MP3. Show the target before release and its loading, ready, empty, missing, changed or error state afterward. Permit replacement, clearing, level adjustment, audio mute and local audition. Audition MUST work while stopped without sending MIDI or advancing the pattern.
 - **FR-010** Each enabled, loaded slot MUST play its sample once from the beginning at the recorded pitch on every assigned event. Retriggering restarts that slot cleanly. Different slots can sound together in stereo. A replacement takes effect on the first hit after successful loading. Failed loads preserve the previous assignment.
 - **FR-011** Users MUST be able to choose audio only, MIDI only or both, and enable MIDI sends independently per slot. Empty, missing or audio-muted slots MUST continue to send when enabled. Changing a destination MUST leave the rhythm and other destinations unchanged.
 - **FR-012** Each slot MUST have a visible, editable MIDI channel, note and velocity. Default destinations MUST be distinct. Reject duplicate enabled channel and note pairs with an explanation. With a writable host output, each enabled hit MUST start one note at the same musical instant as the corresponding sample trigger. Schedule its release within one thirty-second note and before any retrigger. If the host refuses a release, retain it on its original destination, suppress new starts while blocked and retry at the first writable opportunity as described in Edge Cases.
@@ -187,12 +187,12 @@ A producer tries a straight beat, a swung groove and a pattern with unequal cycl
 - **SC-007** Compare all three editors side by side at their default sizes, first idle and then playing. A reviewer can point to all five shared features in each editor — the header treatment, panel and heading style, accent palette, rotary dials and button states. With product names covered, the reviewer can still identify Lattice by its mesh emblem and playable weave.
 - **SC-008** Starting offline with an empty rack, a musician can select Init and all six showcase grooves. Each showcase produces a distinct sequence of hits, accents, cycle starts or timings over eight bars. With a loaded kit, browsing the whole bank changes zero sample assignments, mixer settings or MIDI routes.
 - **SC-009** After saving a variation and restarting the host, the musician can recall it in a different project without the original audio files. All rhythm settings and eight bars of event timing match at the same song position and tempo. Canceling an overwrite leaves the saved groove unchanged.
-- **SC-010** On each platform, mono and stereo examples of all four formats load, audition, play in sequence and reopen successfully, including both supported AAC file types. A 30-second WAV loads in full. A WAV one sample frame longer, a corrupt file and an unsupported format each leave the previous sound playable.
+- **SC-010** On each platform, mono and stereo examples of all three formats load, audition, play in sequence and reopen successfully. Reject AAC in both ADTS and M4A containers without replacing a loaded sample. A 30-second WAV loads in full. A WAV one sample frame longer, a corrupt file and an unsupported format each leave the previous sound playable.
 
 ## Assumptions
 
 - Run general checks on the local Mac. Use the installed OpenStudio app for macOS development and host checks, including sample drops, preset changes during playback and project recall. The remote host Zeus is available for Windows builds and Windows-specific qualification. Verify the same revision on both platforms before stable release. Neither machine nor OpenStudio is required by musicians or for the core sequencer tests.
-- Presets are reusable grooves. The project owns the kit, mix and routing. The proposed minimum bank is seven entries including Init. AAC support includes standalone AAC and AAC audio in M4A files. Protected media and other audio formats are outside this release.
+- Presets are reusable grooves. The project owns the kit, mix and routing. The proposed minimum bank is seven entries including Init. Older projects retain AAC references as silent slots until replaced. Protected media and other audio formats are outside this release.
 - The adjacent projects `../cumulus` and `../marbls-vst` are the visual references. The three part colors follow Marbls lane order — coral for kick, mint for snare and violet for hat. Labels and line styles preserve those associations in grayscale.
 - The first release targets VST3 hosts with musical transport. Routing to external devices depends on the host. The default is an empty rack in Map mode with audio enabled and MIDI output off. A bundled kit, standalone operation, sample editing and individual audio outputs are outside this feature.
 - The six slots preserve the reference's three main and three companion outputs. An accent adds a layer. Hardware clock distribution, pulse settings and tap tempo are superseded by host transport, one-shot sounds and MIDI note lengths.

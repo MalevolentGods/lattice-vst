@@ -21,7 +21,7 @@ Expect zero failures. For a change, first run a focused case with `-R <case>` an
 
 ## 2. Full build and targeted boundaries
 
-Run general checks locally on this Mac. Use Zeus for Windows builds and Windows-specific checks. Also install Git, Python 3.11+, an internet connection for initial source preparation and native build tools for the pinned libraries. On Windows add MSYS2 with make, diffutils and NASM on the build path from the x64 developer shell. The preparation helper verifies pinned inputs and builds and caches private codecs. Keep the first preparation log for local packaging. The plug-in needs no system FFmpeg.
+Run general checks locally on this Mac. Use Zeus for Windows builds and Windows-specific checks. Also install Git, Python 3.11+, an internet connection for initial source preparation and native build tools for the pinned libraries. On Windows add MSYS2 with make, diffutils and NASM on the build path from the x64 developer shell. The preparation helper verifies pinned inputs and builds and caches private codecs. If upgrading from v0.1.2, move the old `.cache/codecs` directory aside before preparing dependencies so the AAC-enabled libraries cannot be reused. Keep the first preparation log for local packaging. The plug-in needs no system FFmpeg.
 
 ```sh
 mkdir -p build
@@ -42,7 +42,7 @@ Use `py -3` in place of `python3` on Windows and `if not exist build mkdir build
 |---|---|
 | `module_replay` | Load the built module. Repeat SC-003 with editor open then closed. Compare exact traces, automation interpolation, cleared CC mapping and restored parameter identities. Compare SDK duplicate offsets and the acceptance and switch frames for replayed presets. Exercise route conflicts, old-address releases, refused events and recovery per [host contract](contracts/host.md). |
 | `callback_guard` | Render six slots while the worker is busy and editor is opening, closing and idle. Trap allocation, deallocation, locks, I/O and logging. Check bounded overload and no extra hits. Run the [timed FR-016 check](contracts/host.md#callback-budget) separately with instrumentation disabled. Record overruns and any matched control results. |
-| `media_import` | SC-010 checks mono and stereo across all [media cases](contracts/storage.md), including both AAC containers, audition, pitch, sequenced playback and reopen. Include 30 s and one extra frame, damaged data, renamed unsupported media, multiple files and stale replacements. |
+| `media_import` | SC-010 checks mono and stereo across all [media cases](contracts/storage.md), including pitch and rejection of AAC, M4A and renamed AAC. Use `media_replay` for audition, sequenced playback and reopen with WAV, FLAC and MP3. Include 30 s and one extra frame, damaged data, renamed unsupported media, multiple files and stale replacements. |
 | `state_roundtrip` | SC-005 compares saved settings and events with fixtures from both platforms. Reject truncated, duplicate-route and future state without mutations. Reopen with missing and changed contents. Exercise [concurrent saves](contracts/storage.md#project-save) with occupied readers and no subsequent callback. Include the previous released version when available. |
 | `preset_roundtrip` | SC-008 and SC-009 compare eight bars after restart with a different kit. Exercise cancel, confirmed overwrite, failed write, malformed load, and a reopened song after deleting its preset. Assert no file references or audio in either preset type. |
 
@@ -50,7 +50,7 @@ Use `py -3` in place of `python3` on Windows and `if not exist build mkdir build
 
 Scan `build/full/scan` directly or copy the complete bundle into `~/Library/Audio/Plug-Ins/VST3` on Mac or `C:\Program Files\Common Files\VST3` on Windows. Close the host before replacing a build. Rescan and insert Lattice on an instrument track. The Mac build uses local ad hoc signing.
 
-Choose **Audio only** and **Browse samples**. Drag one local mono or stereo WAV, FLAC, MP3, AAC/ADTS or AAC/M4A file per slot, up to 30 seconds. The browser starts in Music. For stopped local audition use **Preview** with processing enabled. A suspended host must resume callbacks. Preview sends no MIDI. Start the transport with a timeline clip, valid position and tempo. Drag the point, adjust densities or use Euclidean lengths. Incoming notes alone leave the rack silent.
+Choose **Audio only** and **Browse samples**. Drag one local mono or stereo WAV, FLAC or MP3 file per slot, up to 30 seconds. The browser starts in Music. For stopped local audition use **Preview** with processing enabled. A suspended host must resume callbacks. Preview sends no MIDI. Start the transport with a timeline clip, valid position and tempo. Drag the point, adjust densities or use Euclidean lengths. Incoming notes alone leave the rack silent.
 
 For MIDI select **Both** or **MIDI only** in the header. Open **MIDI settings**, toggle each send and drag the channel, note or velocity. Enable monitoring on the receiving instrument and route the plug-in event output to it. A duplicate enabled channel/note pair is rejected. Hosts without outgoing routing can use local audio. Right-click a mappable control or focus it with Tab and press M to assign, reassign or clear a CC. Incoming CC requires the host's VST3 mapping support.
 

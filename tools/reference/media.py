@@ -10,7 +10,9 @@ import wave
 BASE = Path(__file__).resolve().parents[2] / 'tests/fixtures/media'
 manifest = BASE / 'manifest.json'
 cases = {'int.wav': 'pcm_s16le', 'float.wav': 'pcm_f32le', 'tone.flac': 'flac',
-         'vbr.mp3': 'libmp3lame', 'tone.aac': 'aac', 'tone.m4a': 'aac'}
+         'vbr.mp3': 'libmp3lame'}
+# Only the external fixture generator encodes these negative test cases.
+unsupported = {'tone.aac': 'aac', 'tone.m4a': 'aac', 'alac.m4a': 'alac'}
 
 
 def sha(file):
@@ -20,7 +22,7 @@ def sha(file):
 def make(ffmpeg):
     files = {}
     for ch in (1, 2):
-        for name, codec in {**cases, 'alac.m4a': 'alac', 'high.wav': 'pcm_f32le'}.items():
+        for name, codec in {**cases, **unsupported, 'high.wav': 'pcm_f32le'}.items():
             path = BASE / (str(ch) + '-' + name)
             rate = 192000 if name == 'high.wav' else 48000
             command = [ffmpeg, '-v', 'error', '-y', '-f', 'lavfi', '-i',
@@ -46,6 +48,8 @@ def stage(dest):
             f.setparams((channels, 2, 48000, n, 'NONE', ''))
             f.writeframes(bytes(n * 2 * channels))
     (dest / 'broken.wav').write_bytes((BASE / '1-int.wav').read_bytes()[:121])
+    # Unsupported formats must still fail when renamed to a supported extension.
+    shutil.copyfile(BASE / '1-tone.aac', dest / 'aac-renamed.mp3')
     shutil.copyfile(BASE / '1-alac.m4a', dest / 'fake.wav')
 
 

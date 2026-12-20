@@ -70,8 +70,7 @@ struct Decoder {
                    id == AV_CODEC_ID_PCM_S24LE || id == AV_CODEC_ID_PCM_S32LE ||
                    id == AV_CODEC_ID_PCM_F32LE || id == AV_CODEC_ID_PCM_F64LE;
         require((container == "wav" && pcm) || (container == "flac" && id == AV_CODEC_ID_FLAC) ||
-                (container == "mp3" && id == AV_CODEC_ID_MP3) ||
-                ((container == "aac" || container.starts_with("mov,")) && id == AV_CODEC_ID_AAC));
+                (container == "mp3" && id == AV_CODEC_ID_MP3));
         auto decoder = avcodec_find_decoder(id);
         require(decoder);
         codec = avcodec_alloc_context3(decoder);

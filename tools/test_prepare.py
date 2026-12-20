@@ -15,7 +15,8 @@ class InputTests(unittest.TestCase):
             config.write_text('#define FFMPEG_LICENSE "LGPL version 3 or later"\n')
             components.write_text(entries)
             check_config(path)
-            for bad in ['NETWORK', 'FILE_PROTOCOL', 'ALAC_DECODER', 'GPL', 'LIBX264']:
+            for bad in ['NETWORK', 'FILE_PROTOCOL', 'ALAC_DECODER', 'AAC_DECODER',
+                        'AAC_PARSER', 'AAC_DEMUXER', 'MOV_DEMUXER', 'GPL', 'LIBX264']:
                 with self.subTest(bad), self.assertRaises(ValueError):
                     components.write_text(entries + f'#define CONFIG_{bad} 1\n')
                     check_config(path)

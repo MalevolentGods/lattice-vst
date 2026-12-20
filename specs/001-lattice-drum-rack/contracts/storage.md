@@ -11,7 +11,8 @@ Accept exactly one regular local file per drop target. Read once into a worker-o
 | WAV | PCM integer and floating-point WAVE |
 | FLAC | Native lossless FLAC |
 | MP3 | MPEG layer III, including a variable-rate example |
-| AAC | Unprotected AAC in standalone ADTS (.aac) and MPEG-4 audio (.m4a). Reject ALAC masquerading as AAC. |
+
+Reject AAC in ADTS and M4A, ALAC in M4A and unsupported audio renamed to a supported extension. On restore, retain the original reference for an unsupported sample, mark its slot Error and keep it silent. Preserve the other slots and MIDI routes.
 
 Use strict decode errors, checked sizes, a valid stable source rate and finite samples. Count output frames per channel after applying signaled encoder delay and end padding once. Drain the decoder. Reject if frame count exceeds 30 × source rate before conversion, with no truncation. For streams without trimming information the entire decoded stream counts. Reject empty data. At 48 kHz test exactly 1,440,000 frames and one frame more. Preserve the previous sample through any failed drop.
 

@@ -53,5 +53,5 @@
 ### Review 4 — Presets, sample formats and development hosts
 
 - Story 5 and FR-021 through FR-024 distinguish reusable patterns from project recall. SC-008 and SC-009 cover factory diversity, reuse with a different kit and overwrite protection.
-- Story 1, FR-009 and SC-010 cover MP3, WAV, FLAC and AAC on both platforms. The assumptions identify local OpenStudio for Mac development and Zeus for Windows builds and qualification.
+- Story 1, FR-009 and SC-010 cover WAV, FLAC and MP3 on both platforms. The assumptions identify local OpenStudio for Mac development and Zeus for Windows builds and qualification.
 - All 16 specification checks pass. This review covers the requirements only. Plug-in builds and host qualification remain future work.

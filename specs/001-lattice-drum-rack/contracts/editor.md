@@ -25,7 +25,7 @@ Increment per-branch counters even for silent events. Briefly brighten the match
 
 | Action | Visible result |
 |---|---|
-| Hover, drop or replace | Outline only the target, show Loading, then Ready and filename. For multiple, damaged, oversized or unsupported files, show the reason, 30-second limit and MP3/WAV/FLAC/AAC beside that slot. Preserve accepted audio. |
+| Hover, drop or replace | Outline only the target, show Loading, then Ready and filename. For multiple, damaged, oversized or unsupported files, show the reason, 30-second limit and WAV/FLAC/MP3 beside that slot. Preserve accepted audio. |
 | Recover | Missing shows the filename and Relink. Changed offers Accept change or Relink original. Show errors beside the affected slot without blocking other controls. |
 | Edit routing | Explain how to enable MIDI, route the plug-in output to another instrument in a compatible host and monitor the receiver. Show an actionable duplicate warning, leave both routes intact. Distinguish timing unavailable and output overflow. |
 | Map controller | Open a control’s assignment menu, choose channel and CC, view the assignment, edit or clear it. Reject conflicts with the existing target named. Show that host mapping support is required. |

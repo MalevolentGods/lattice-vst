@@ -18,9 +18,9 @@ CACHE = ROOT / '.cache'
 LOCK = json.loads((ROOT / 'cmake/inputs.json').read_text())
 WINDOWS = sys.platform == 'win32'
 ALLOWED = {
-    'demuxer': 'wav,flac,mp3,aac,mov',
-    'decoder': 'pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,flac,mp3float,aac',
-    'parser': 'mpegaudio,flac,aac',
+    'demuxer': 'wav,flac,mp3',
+    'decoder': 'pcm_u8,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le,pcm_f64le,flac,mp3float',
+    'parser': 'mpegaudio,flac',
 }
 LIBS = ['avformat', 'avcodec', 'swresample', 'avutil']
 
@@ -95,7 +95,11 @@ def check_config(folder):
 
 def link_probe(folder, prefix):
     includes = [f'#include <lib{name}/{name}.h>' for name in LIBS]
-    calls = ['av_find_input_format("mov")', 'avcodec_find_decoder(AV_CODEC_ID_AAC)',
+    calls = ['av_find_input_format("wav")', 'av_find_input_format("flac")',
+             'av_find_input_format("mp3")', 'avcodec_find_decoder(AV_CODEC_ID_PCM_S16LE)',
+             'avcodec_find_decoder(AV_CODEC_ID_FLAC)', 'avcodec_find_decoder(AV_CODEC_ID_MP3)',
+             '!av_find_input_format("mov")', '!av_find_input_format("aac")',
+             '!avcodec_find_decoder(AV_CODEC_ID_AAC)',
              'swresample_version()', 'avutil_version()']
     probe = folder / 'probe.c'
     probe.write_text('\n'.join(includes) + '\nint main(void){return !(' + ' && '.join(calls) + ');}\n')

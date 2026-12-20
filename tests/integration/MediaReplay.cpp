@@ -50,7 +50,7 @@ void render(IComponent& component, IAudioProcessor& proc, bool audition) {
 
 void test() {
     for (int channels : {1, 2})
-        for (auto name : {"int.wav", "float.wav", "tone.flac", "vbr.mp3", "tone.aac", "tone.m4a"}) {
+        for (auto name : {"int.wav", "float.wav", "tone.flac", "vbr.mp3"}) {
             Project p;
             p.value.output = Output::both;
             auto audio =
