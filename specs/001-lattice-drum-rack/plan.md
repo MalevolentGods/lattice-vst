@@ -22,7 +22,7 @@ The five [clarifications](spec.md#clarifications) govern the design. Distribute 
 | Project type | One offline instrument with a stereo bus, optional MIDI routing and a scalable editor. |
 | Performance goals | No added scheduling latency. Identical event positions for equivalent input at different block sizes. Finish callback work inside the host buffer duration. Measure 7,500 calls at 48 kHz/64 frames with zero overruns per the [callback budget](contracts/host.md#callback-budget). Keep editor refresh independent at 30 Hz. |
 | Constraints | Bounded callback, no blocking, allocation, reclamation, synchronous logging, I/O or UI dependency. Fail safely on invalid input, untrusted files and event refusal. |
-| Scale | 25 nodes, 32 Map steps, three lengths from 1–32, six slots in three pairs, up to six active sends, one local preview and seven initial presets. No standalone player, sample editing, bundled kit or separate audio buses. |
+| Scale | 25 nodes, 32 Map steps, three lengths from 1–32, six slots in three pairs, up to six active sends, one local preview and seven initial presets. No standalone player, sample editing or separate audio buses. New instances use the embedded drum kit. |
 
 ## Constitution Check
 

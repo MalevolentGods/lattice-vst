@@ -38,10 +38,12 @@ void test() {
             CHECK(c.getState(&out) == kResultOk && parse({out.getData(), size_t(out.getSize())}, p));
             return p;
         };
-        CHECK(saved() == Project{});
+        auto initial = saved();
+        CHECK(initial.value == Performance{});
         CHECK(change(1, {true, 3, 72, 88}));
         CHECK(!change(2, {true, 3, 72, 25}));
         auto p = saved();
+        CHECK(p.samples == initial.samples);
         CHECK(p.value.output == Output::both && p.value.slots[1].send == Send{true, 3, 72, 88});
         CHECK(p.value.slots[2].send == Send{true, 10, 42, 100});
         auto bytes = encode(p);

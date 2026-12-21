@@ -4,7 +4,7 @@
 
 Drag a point across a rhythm map to change the beat, or give the kick, snare and hats different cycle lengths and listen as they drift apart and line up again. Lattice follows your DAW’s tempo and song position. Play your own samples, send MIDI to another instrument, or do both.
 
-**Bring your own sounds.** The seven factory grooves contain rhythms. The six sample slots start empty.
+**Play immediately.** Each new instance includes six drum samples. The seven factory grooves change the rhythm and keep your kit intact.
 
 ## Install the preview
 
@@ -22,9 +22,9 @@ Reopen your DAW, rescan plug-ins and look for **Lattice** under **Malevolent God
 ## Make your first beat
 
 1. Insert Lattice on an instrument track. Choose **Audio only** in the header and select **Preset → Factory → Init**.
-2. Open **Browse samples**. Drag a kick, snare and closed hi-hat onto the three **Main** slots in the top row. Click **Preview** on each to check the sound.
+2. Click **Preview** to hear each sound. The main row contains Kick 01, Snare 02 and Hat 03. The second row adds Kick 04, Snare 05 and Hat 06 on accents in Map mode or cycle starts in Euclidean mode.
 3. Press **Play** in your DAW. Drag the gold point across the map and turn the **Density** dials to change how often each part hits.
-4. Drop a clap onto **Snare / Accent** in the bottom row. Listen for the clap doubling the stronger snare hits. Use **Level** to blend it in or **Mute** to hear the difference.
+4. Click the **Snare / Accent** header or filename and choose a clap in the browser. Click **System…** to use your system file picker or **Done** to cancel. You can also drag a file from **Browse samples** or your desktop. Listen for the clap doubling the stronger snare hits. Use **Level** to blend it in or **Mute** to hear the difference.
 
 ![Lattice in Map mode with the gold point at X 69%, Y 33% and a clap loaded in Snare / Accent](docs/screenshots/map.png)
 
@@ -68,7 +68,7 @@ To map a control, use **Tab** to focus it and press **M**. Adjust the channel an
 - **Preview works but the beat is silent.** Start the DAW transport and check that **Bypass** is off. Incoming MIDI notes don’t trigger the rack. In OpenStudio, keep a clip on the timeline so playback continues.
 - **Preview is silent while stopped.** Some hosts suspend processing when stopped. Start playback and try again. Preview plays locally and sends no MIDI.
 - **An older kit uses AAC or M4A.** Builds after v0.1.2 leave those slots silent and keep the original file references. Convert each sample to WAV or FLAC outside Lattice, drag the converted file onto its slot and save a copy of the project. Renaming the extension won’t convert the audio.
-- **A sample is missing or changed.** Songs reference external audio files. Keep the files with your project when moving it. Choose **Relink** to locate a moved file. Choose **Accept change** only if you want to use the replacement.
+- **A sample is missing or changed.** The six built-in sounds travel with Lattice. Keep any external replacements with your project when moving it. Choose **Relink** to locate a moved file. Choose **Accept change** only if you want to use the replacement.
 
 ## Project and license
 

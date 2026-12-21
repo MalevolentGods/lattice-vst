@@ -1,4 +1,4 @@
-Lattice is a VST3 drum sequencer for macOS on Apple silicon and Windows x64. Load mono or stereo WAV, FLAC or MP3 samples up to 30 seconds long, or send MIDI to another instrument.
+Lattice is a VST3 drum sequencer for macOS on Apple silicon and Windows x64. New instances include a six-sample drum kit. Click a slot header or filename to replace its sound. Load mono or stereo WAV, FLAC or MP3 samples up to 30 seconds long, or send MIDI to another instrument.
 
 If you’re upgrading from v0.1.2 or earlier, convert AAC and M4A samples to WAV or FLAC outside Lattice. The original references stay in your project, but those slots remain silent until you replace the samples.
 

@@ -440,11 +440,12 @@ static void keyboard(IComponent& c, IAudioProcessor& proc, IEditController& ctl)
         key(KEY_TAB);
         key(KEY_RETURN);
         auto kit = snapshot();
-        for (int i = 0; i < 200 && !kit.samples[1]; ++i) {
+        for (int i = 0; i < 200 && (!kit.samples[1] || kit.samples[1]->name != "1-int.wav"); ++i) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
             kit = snapshot();
         }
-        CHECK(!kit.samples[0] && kit.samples[1] && kit.samples[1]->name == "1-int.wav");
+        CHECK(kit.samples[0] && kit.samples[0]->name == "Kick 01.wav" && kit.samples[1] &&
+              kit.samples[1]->name == "1-int.wav");
     }
     key(KEY_TAB, kShiftKey); // Done
     key(KEY_RETURN);

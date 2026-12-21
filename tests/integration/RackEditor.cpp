@@ -22,6 +22,9 @@ void test() {
     list.open(std::filesystem::path(FIXTURES) / "missing");
     CHECK(list.files.empty() && list.index(80, 150) == -1);
     for (int i = 0; i < 6; ++i) {
+        CHECK(fileTarget(slotX(i) + 34, slotY(i) + 18) == i);
+        CHECK(fileTarget(slotX(i) + 34, slotY(i) + 52) == i);
+        CHECK(fileTarget(slotX(i) + 34, slotY(i) + 92) == -1);
         CHECK(dropSlot(135 + 350 * (i % 3), 465 + 155 * (i / 3)) == i);
         CHECK(role(i, Mode::map).find(i < 3 ? "Main" : "Accent") != std::string::npos);
         CHECK(role(i, Mode::euclidean).find(i < 3 ? "Main" : "Cycle start") != std::string::npos);
@@ -90,6 +93,13 @@ void test() {
         CHECK(processor.setProcessing(true) == kResultOk);
         Block b;
         b.context({0, 120, 48000, 0, false});
+        for (int i = 0; i < 6; ++i) {
+            CHECK(action(2, i) == kResultOk);
+            CHECK(processor.process(b.data) == kResultOk);
+            CHECK(b.bus.silenceFlags == 0 && b.events.getEventCount() == 0);
+            CHECK(processor.setProcessing(false) == kResultOk);
+            CHECK(processor.setProcessing(true) == kResultOk);
+        }
 #ifdef _WIN32
         if (std::getenv("LATTICE_NATIVE_DROP")) {
             auto parent = makeParent();
@@ -110,10 +120,13 @@ void test() {
             CHECK(component.getState(&saved) == kResultOk);
             Project p;
             CHECK(parse({saved.getData(), size_t(saved.getSize())}, p));
-            ready = p.samples[0].has_value();
-            CHECK(!p.samples[1]);
+            ready = p.samples[0] && p.samples[0]->name == "1-int.wav";
+            CHECK(p.samples[1] && p.samples[1]->name == "Snare 02.wav");
         }
         CHECK(ready);
+        // Isolate the replaced voice for the clear-to-silence check.
+        for (int i = 1; i < 6; ++i)
+            CHECK(action(3, i) == kResultOk);
         CHECK(action(2, 0) == kResultOk && processor.process(b.data) == kResultOk);
         CHECK(b.bus.silenceFlags == 0 && b.events.getEventCount() == 0);
         b.context({});

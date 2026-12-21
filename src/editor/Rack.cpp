@@ -45,7 +45,7 @@ int fileTarget(double x, double y) {
         return -1;
     x -= slotX(i);
     y -= slotY(i);
-    return x >= 12 && x < 320 && y >= 36 && y < 69 ? i : -1;
+    return x >= 12 && x < 320 && y >= 5 && y < 69 ? i : -1;
 }
 std::array<double, 2> mapPoint(double x, double y) {
     return {std::clamp((x - 242) / 584, 0., 1.), std::clamp((283 - y) / 172, 0., 1.)};

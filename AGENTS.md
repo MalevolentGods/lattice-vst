@@ -20,7 +20,7 @@ ctest --test-dir build/core -C Release --no-tests=error --output-on-failure
 
 For the full instrument, run `python3 tools/prepare.py --locked` with Python 3.11+ to verify dependencies, including the audio headers. Repeat the commands above with `build/full` and `-DLATTICE_BUILD_VST3=ON`. See the [quickstart](specs/001-lattice-drum-rack/quickstart.md) for Windows prerequisites and host checks.
 
-Scan `build/full/scan` in a VST3 host. Insert Lattice, load a sample and start transport. The initial rack is empty.
+Scan `build/full/scan` in a VST3 host. Insert Lattice and start transport. New instances load the six WAVs in `resources/samples/`. Click a slot header or filename to replace a sound.
 
 ## Coding Style and Real-Time Safety
 

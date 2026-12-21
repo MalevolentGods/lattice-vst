@@ -1,4 +1,5 @@
 #include "media/Snapshot.h"
+#include "media/DefaultKit.h"
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
@@ -68,6 +69,18 @@ std::string hash(std::string_view s) {
 
 FileSnapshot::FileSnapshot(const std::filesystem::path& file) {
     auto path = utf8(file);
+    if (path.starts_with("lattice:")) {
+        for (const auto& sample : defaultKit) {
+            if (sample.path != path)
+                continue;
+            memory.assign(sample.bytes.begin(), sample.bytes.end());
+            size = int64_t(memory.size());
+            ref = {std::string(sample.name), path,
+                   hash({reinterpret_cast<const char*>(memory.data()), memory.size()})};
+            return;
+        }
+        throw std::runtime_error("Unknown bundled sample");
+    }
     if (path.find("://") != std::string::npos || path.starts_with("//") || path.starts_with("\\\\") ||
         path.find('\0') != std::string::npos || !std::filesystem::is_regular_file(file))
         throw std::runtime_error("Choose a local file");

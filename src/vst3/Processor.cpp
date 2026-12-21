@@ -1,3 +1,4 @@
+#include "media/DefaultKit.h"
 #include "pluginterfaces/vst/ivstevents.h"
 #include "pluginterfaces/vst/ivstprocesscontext.h"
 #include "vst3/Plugin.h"
@@ -15,6 +16,19 @@ tresult PLUGIN_API Processor::initialize(FUnknown* host) {
     auto result = AudioEffect::initialize(host);
     if (result != kResultOk)
         return result;
+    // Publish the kit before the first getState, without starting a new project generation.
+    try {
+        for (int i = 0; i < 6; ++i)
+            if (!worker.drop(i, {std::string(defaultKit[i].path)}))
+                return kResultFalse;
+        worker.wait();
+        engine.process({.playing = false}, 0, {}, {});
+        for (const auto& slot : engine.coordinator.current.value.slots)
+            if (!slot.sample)
+                return kResultFalse;
+    } catch (...) {
+        return kResultFalse;
+    }
     addAudioOutput(STR16("Stereo"), SpeakerArr::kStereo);
     addEventInput(STR16("Controllers"), 16);
     addEventOutput(STR16("Drums"), 16);

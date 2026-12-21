@@ -47,6 +47,10 @@ Surface::Surface(plugin::Controller& c) : CView({0, 0, 1080, 760}), ctl(c) {
 void Surface::refresh(bool attach) {
     ctl.refresh(++ctl.nextId);
     update(ctl.activity, attach || baseline != uint64_t(ctl.generation));
+    if (baseline != uint64_t(ctl.generation)) {
+        browsing = false;
+        fileDrag = keyboardFile = browseSlot = -1;
+    }
     baseline = ctl.generation;
     invalid();
 }
@@ -94,6 +98,30 @@ void Surface::drawSlot(Paint& g, int i) {
         g.text({x + 12, y + 126, x + 321, y + 142}, "WAV / FLAC / MP3 · Up to 30 seconds", soft, 13);
     }
 }
+void Surface::browse(int slot, bool relink) {
+    browseSlot = slot;
+    relinking = relink;
+    keyboardFile = fileDrag = -1;
+    panelIndex = 0;
+    settings = false;
+    routeError.clear();
+    samples.open(samples.folder);
+    browsing = true;
+}
+void Surface::systemPicker(int slot) {
+    auto picker = owned(CNewFileSelector::create(getFrame()));
+    if (!picker) {
+        routeError = "System picker unavailable. Choose a file here.";
+        return;
+    }
+    picker->setTitle("Choose one sample up to 30 seconds");
+    browsing = false;
+    picker->run([controller = Steinberg::IPtr<plugin::Controller>(&ctl), gen = ctl.generation,
+                 slot](CNewFileSelector* dialog) {
+        if (controller->generation == gen && dialog->getNumSelectedFiles() == 1)
+            controller->rack(1, slot, dialog->getSelectedFile(0));
+    });
+}
 void Surface::browseDown(CPoint pos, bool keyboard) {
     auto [x, y] = pos;
     panelIndex = 0;
@@ -101,11 +129,12 @@ void Surface::browseDown(CPoint pos, bool keyboard) {
     if (item >= 0) {
         if (size_t(item) < samples.directories)
             samples.open(samples.files[item]);
-        else if (relinkSlot >= 0) {
-            if (!ctl.rack(5, relinkSlot, utf8(samples.files[item])))
-                routeError = "Relink busy. Try again.";
-            relinkSlot = -1;
-            browsing = false;
+        else if (browseSlot >= 0) {
+            if (ctl.rack(relinking ? 5 : 1, browseSlot, utf8(samples.files[item]))) {
+                browsing = false;
+                routeError.clear();
+            } else
+                routeError = "Sample slot busy. Try again.";
         } else if (keyboard)
             keyboardFile = item;
         else
@@ -113,6 +142,8 @@ void Surface::browseDown(CPoint pos, bool keyboard) {
     } else if (y >= 94 && y <= 128) {
         if (x >= 36 && x <= 110)
             samples.open(samples.folder.parent_path());
+        if (browseSlot >= 0 && !relinking && x >= 614 && x <= 716)
+            systemPicker(browseSlot);
         if (x >= 728 && x <= 811 && samples.page)
             --samples.page;
         if (x >= 882 && x <= 953 && (samples.page + 1) * 12 < samples.files.size())
@@ -124,7 +155,10 @@ void Surface::browseDown(CPoint pos, bool keyboard) {
 void Surface::drawFiles(Paint& g) {
     g.box({24, 86, 1056, 412}, panel);
     g.button({36, 94, 110, 128}, "Up");
-    g.text({126, 94, 717, 128}, utf8(samples.folder), gold, 15, true);
+    const bool choosing = browseSlot >= 0 && !relinking;
+    g.text({126, 94, choosing ? 606. : 717., 128}, utf8(samples.folder), gold, 15, true);
+    if (choosing)
+        g.button({614, 94, 716, 128}, "System…");
     g.button({728, 94, 811, 128}, "Previous");
     g.text({817, 94, 873, 128},
            std::to_string(samples.page + 1) + " / " +
@@ -143,9 +177,10 @@ void Surface::drawFiles(Paint& g) {
         bool dir = i < samples.directories;
         g.box({x, y, x + 496, y + 39}, ink, int(i) == fileDrag ? mint : rim, 6);
         g.text({x + 12, y, x + 80, y + 39},
-               dir               ? "Folder"
-               : relinkSlot >= 0 ? "Relink"
-                                 : "Drag",
+               dir         ? "Folder"
+               : choosing  ? "Load"
+               : relinking ? "Relink"
+                           : "Drag",
                dir ? gold : mint, 13, true);
         g.text({x + 87, y, x + 482, y + 39}, utf8(samples.files[i].filename()), paper, 15);
     }
@@ -170,10 +205,10 @@ void Surface::draw(CDrawContext* c) {
            ctl.invalidState ? "Invalid or unsupported project state. Previous settings retained."
            : browsing && keyboardFile >= 0
                ? "Choose a sample slot with Tab or arrows, then Enter to load. Esc cancels."
-           : browsing && relinkSlot >= 0
-               ? "Select a file to relink slot " + std::to_string(relinkSlot + 1) +
-                     " or choose Done to cancel."
            : !routeError.empty() ? routeError
+           : browsing && browseSlot >= 0
+               ? std::string(relinking ? "Relink " : "Choose a sample for ") +
+                     role(browseSlot, ctl.display.pattern.mode) + "    /    Done to cancel"
            : settings ? routingHelp
                       : "Drop WAV, FLAC or MP3 up to 30 s   /   Right-click a control for MIDI   /   "
                         "Tab to edit",
@@ -231,10 +266,10 @@ void Surface::onMouseDownEvent(MouseDownEvent& e) {
     }
     if (CRect(904, 724, 1056, 755).pointInside(down)) {
         settings = false;
-        relinkSlot = -1;
-        browsing = !browsing;
         if (browsing)
-            samples.open(samples.folder);
+            browsing = false;
+        else
+            browse();
         invalid();
         e.consumed = true;
         return;
@@ -249,10 +284,7 @@ void Surface::onMouseDownEvent(MouseDownEvent& e) {
     if (recovery >= 0 && needsRelink(ctl.status[recovery])) {
         auto dx = x - slotX(recovery), dy = y - slotY(recovery);
         if ((dy >= 74 && dy <= 104 && dx >= 12 && dx < 149) || fileTarget(x, y) == recovery) {
-            relinkSlot = recovery;
-            samples.open(samples.folder);
-            settings = false;
-            browsing = true;
+            browse(recovery, true);
         } else if (dy >= 74 && dy <= 104 && dx >= 154 && dx <= 321) {
             auto& stamp = ctl.digests[recovery];
             if (stamp.empty()) {
@@ -268,17 +300,9 @@ void Surface::onMouseDownEvent(MouseDownEvent& e) {
         return;
     }
     if (int slot = fileTarget(x, y); slot >= 0) {
+        browse(slot);
         e.consumed = true;
-        // A floating plug-in window may obscure its attached sheet in a host.
-        auto picker = owned(CNewFileSelector::create());
-        if (!picker)
-            return;
-        picker->setTitle("Choose one sample up to 30 seconds");
-        picker->run([controller = Steinberg::IPtr<plugin::Controller>(&ctl), gen = ctl.generation,
-                     slot](CNewFileSelector* dialog) {
-            if (controller->generation == gen && dialog->getNumSelectedFiles() == 1)
-                controller->rack(1, slot, dialog->getSelectedFile(0));
-        });
+        invalid();
         return;
     }
     int id = target(down);

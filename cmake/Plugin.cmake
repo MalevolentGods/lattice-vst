@@ -1,4 +1,5 @@
 enable_language(C)
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
 if(APPLE)
     enable_language(OBJCXX)
 endif()
@@ -60,7 +61,6 @@ if(BUILD_TESTING)
 endif()
 
 if(BUILD_TESTING)
-    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
     add_custom_target(media_fixtures
         COMMAND "${Python3_EXECUTABLE}" "${PROJECT_SOURCE_DIR}/tools/reference/media.py" --stage "${PROJECT_BINARY_DIR}/fixtures"
         VERBATIM)
@@ -69,7 +69,13 @@ if(BUILD_TESTING)
 endif()
 
 file(GLOB support CONFIGURE_DEPENDS src/media/*.cpp src/state/*.cpp src/editor/Rack.cpp src/editor/Layout.cpp src/editor/Activity.cpp)
-add_library(lattice_support STATIC ${support})
+set(kit "Kick 01.wav" "Snare 02.wav" "Hat 03.wav" "Kick 04.wav" "Snare 05.wav" "Hat 06.wav")
+list(TRANSFORM kit PREPEND "${PROJECT_SOURCE_DIR}/resources/samples/")
+set(embed "${PROJECT_SOURCE_DIR}/tools/reference/embed_kit.py")
+add_custom_command(OUTPUT DefaultKit.cpp
+    COMMAND "${Python3_EXECUTABLE}" "${embed}" DefaultKit.cpp ${kit}
+    DEPENDS "${embed}" ${kit} VERBATIM)
+add_library(lattice_support STATIC ${support} DefaultKit.cpp)
 target_link_libraries(lattice_support PUBLIC lattice_engine)
 target_include_directories(lattice_support SYSTEM PRIVATE .cache/audio .cache/json/single_include)
 set_target_properties(lattice_support PROPERTIES CXX_VISIBILITY_PRESET hidden)

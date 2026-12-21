@@ -1,0 +1,141 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lattice · Map studies</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#061325;color:#e6eff8;font:15px system-ui}
+main{max-width:1120px;margin:auto;padding:20px}nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+button{cursor:pointer;background:#12273e;color:inherit;font:600 14px system-ui;border:1px solid #304965;border-radius:7px;padding:9px 15px}
+button[aria-pressed=true]{background:#30e1cf;color:#061325}p{color:#a5bbcf}
+#stack{max-width:634px;margin:auto}figure{margin:0 0 16px}figcaption{margin:0 0 6px;font-weight:600}
+svg,img{display:block;width:100%}svg{touch-action:none;cursor:crosshair}#rack{position:relative}#rack svg{position:absolute;left:20.09259%;top:11.31579%;width:58.7037%}
+</style>
+<main>
+<nav></nav>
+<div id="stack"></div>
+<div id="rack" hidden><img src="map-original.png" alt="Lattice editor"></div>
+<p>Drag on a map to compare the same XY position. Double-click to reset. The surrounding controls are a static reference.</p>
+</main>
+<script>
+const names=['Compare mesh','Original','01   Silk braid','02   Crystal grid','03   Tidal mesh','03A   Long swell','03B   Slipstream','First three']
+const colors=['#ffa18c','#24e4d0','#d4a4ff'], bg='#12283f',gold='#ffce78'
+const stack=document.querySelector('#stack'),rack=document.querySelector('#rack')
+let x=428,y=140
+function map(mode){
+ let s='<rect x=".5" y=".5" width="633" height="222" rx="9" fill="'+bg+'" stroke="#304b65"/>'
+ function dot(a,b,r,c,o=1){s+='<circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="'+c+'" opacity="'+o+'"/>'}
+ function line(d,c,w=1,o=1,dash=''){s+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" opacity="'+o+'" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="'+(dash||'none')+'"/>'}
+ function curve(f,n=96){return Array.from({length:n+1},(_,i)=>(i?'L':'M')+f(i/n).map(v=>v.toFixed(2)).join(' ')).join('')}
+ function mark(a,b,i,r=5){
+ const c=colors[i]
+ if(!i)dot(a,b,r,c)
+ else s+='<path fill="'+c+'" d="M'+(a-r)+' '+(b+r)+(i===1?'v-'+2*r+'h'+2*r+'v'+2*r:'l'+r+' -'+2*r+' '+r+' '+2*r)+'Z"/>'
+ }
+ for(let i=0;i<17;i++)for(let j=0;j<9;j++)dot(25+i*36.5,25+j*21.5,i%4||j%2?1:2,'#34516b',.8)
+ const ends=[48,110,173],pi=Math.PI
+ if(mode===2){
+ // Repeat the logo's three phases with finer, fanned threads.
+ for(let i=0;i<3;i++){
+ const strand=(t,k)=>[30+414*t,110+62*Math.sin(4*pi*t-pi/2+i*pi/2+k*.095*Math.sin(pi*t))]
+ for(let k=-6;k<=6;k++)line(curve(t=>strand(t,k),160),colors[i],.85,.56)
+ line(curve(t=>strand(t,0),160),colors[i],2.3,1,['','10 6','1 6'][i])
+ }
+ }
+ if(mode===3){
+ const point=(j,k)=>[30+j*34.5,110+k*31]
+ for(let j=0;j<12;j++)for(let k=-2;k<=2;k++){
+ if((j+k)%2)continue
+ for(let h of [-1,1])if(Math.abs(k+h)<=2)line('M'+point(j,k)+'L'+point(j+1,k+h),h>0?colors[2]:colors[1],1,.35)
+ if(j<=10)line('M'+point(j,k)+'L'+point(j+2,k),colors[0],1,.25)
+ }
+ const routes=[[-2,-1,-2,-1,0,1,2,1,0,-1,-2,-1,-2],[0,0,0,0,0,0,0,0,0,0,0,0,0],[2,1,0,1,2,1,0,-1,-2,-1,0,1,2]]
+ routes.forEach((route,i)=>{
+ const pts=route.map((k,j)=>point(j,k))
+ const d='M'+pts.join('L')
+ line(d,bg,6);line(d,colors[i],2.4,1,['','9 5','1 5'][i])
+ pts.forEach(([a,b],j)=>{if(j%2===0){dot(a,b,6,bg);mark(a,b,i,3.6)}})
+ })
+ }
+ if(mode===4){
+ const net=(t,v)=>[30+414*t+23*Math.sin(pi*t)*Math.sin(3*pi*t+v*1.6),110+62*v+Math.sin(pi*t)*(37*Math.sin(3*pi*t+v*.95)-13*v)]
+ for(let j=0;j<=36;j++)line(curve(t=>net(j/36,t*2-1),30),'#9cbddb',.85,.45)
+ for(let k=-12;k<=12;k++)line(curve(t=>net(t,k/12)),colors[k<-4?0:k>4?2:1],1,.52)
+ for(let i=0;i<3;i++){
+ line(curve(t=>net(t,i-1)),colors[i],2.6,1,['','10 5','1 6'][i])
+ for(let j=4;j<36;j+=8)mark(...net(j/36,i-1),i,3)
+ }
+ }
+ // Trace each branch over the entire width. The split starts and ends with zero slope.
+ const smooth=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)}
+ function surface(t,v){
+   const envelope=Math.sin(pi*t)**2
+   const phase=mode===5 ? 3*pi*t-.45*v : 4*pi*t-1.55*v
+   const lift=mode===5 ? 38*Math.sin(phase) : 31*Math.cos(phase)
+   const lean=mode===5 ? 20*v : -29*v
+   return [30+553*t+lean*envelope,110+62*v+Math.max(v,0)+envelope*(lift-16*v)]
+ }
+ function branch(t,i,side){
+   const [a,b]=surface(t,i-1)
+   return [a,b+side*15*smooth((t-(mode===5?.64:.55))/(mode===5?.34:.43))]
+ }
+ if(mode>=5){
+   for(let j=0;j<42;j++){
+     const t=j/48
+     line(curve(u=>surface(t,2*u-1),48),'#a0c4dd',.85,.42*(1-smooth((t-.52)/.32)))
+   }
+   for(let k=-12;k<=12;k++){
+     const i=Math.round(k/12+1)
+     const thread=t=>{
+       const v=k/12
+       const [a,b]=surface(t,v)
+       const side=Math.sign(v-i+1)
+       const [ax,by]=branch(t,i,side)
+       const blend=smooth((t-.51)/.45)
+       return [a+(ax-a)*blend,b+(by-b)*blend]
+     }
+     if(k%12)line(curve(thread,180),colors[i],.85,.48)
+   }
+   for(let i=0;i<3;i++)
+     for(const t of [.14,.32,.50])mark(...surface(t,i-1),i,2.8)
+ }
+ colors.forEach((c,i)=>{
+ const start=ends[i],end=start
+ mark(30,start,i)
+ for(let j=0;j<2;j++){
+ const b=start+(j?15:-15)
+ if(mode>=5)line(curve(t=>branch(t,i,j?1:-1),200),c,2.2,j?.68:1,['','10 5','1 6'][i])
+ else line('M444 '+end+'C500 '+end+' 515 '+b+' 583 '+b,c,2,j?.72:1,['','10 6','1 6'][i])
+ mark(583,b,i,5.6)
+ s+='<text x="608" y="'+(b+5)+'" font-family="Arial" font-size="15" font-weight="bold" text-anchor="middle" fill="'+c+'">'+(i+1+j*3)+'</text>'
+ }
+ })
+ for(let k=0;k<32;k++)s+='<rect x="'+(26+k*18.8-(k===26?4.5:2.5))+'" y="'+(k%4?211:207)+'" width="'+(k===26?9:5)+'" height="'+(k%4?4:8)+'" fill="'+(k===26?gold:'#34516b')+'"/>'
+ return '<svg viewBox="0 0 634 223" aria-label="'+names[mode]+'">'+s+'<g class="cursor"></g></svg>'
+}
+function update(){
+ document.querySelectorAll('.cursor').forEach(g=>g.innerHTML=`<path stroke="${gold}" d="M15 ${y}H620 M${x} 17V206"/><circle cx="${x}" cy="${y}" r="11" fill="${gold}" stroke="#061325" stroke-width="4"/><circle cx="${x}" cy="${y}" r="4" fill="#061325"/>`)
+}
+function show(n){
+ const compare=n===0||n===7
+ stack.hidden=!compare;rack.hidden=compare
+ if(compare)stack.innerHTML=(n===0?[4,5,6]:[2,3,4]).map(i=>`<figure><figcaption>${names[i]}</figcaption>${map(i)}</figure>`).join('')
+ rack.querySelector('svg')?.remove()
+ if(!compare&&n>1)rack.insertAdjacentHTML('beforeend',map(n))
+ document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
+ update()
+}
+names.forEach((name,i)=>{
+ const b=document.createElement('button');b.textContent=name;b.onclick=()=>show(i);document.querySelector('nav').append(b)
+})
+function move(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(e.currentTarget.getScreenCTM().inverse())
+ x=Math.min(609,Math.max(25,p.x));y=Math.min(197,Math.max(25,p.y));update()
+}
+document.onpointerdown=e=>{
+ const svg=e.target.closest('svg');if(!svg)return
+ svg.setPointerCapture(e.pointerId);svg.onpointermove=ev=>{if(svg.hasPointerCapture(ev.pointerId))move(ev)}
+ move({currentTarget:svg,clientX:e.clientX,clientY:e.clientY})
+}
+document.ondblclick=e=>{if(e.target.closest('svg')){x=428;y=140;update()}}
+show(0)
+</script>

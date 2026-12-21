@@ -78,7 +78,10 @@ class Surface final : public CView, public Lights {
     void drawSettings(Paint&);
     FileList samples;
     bool browsing{};
-    int fileDrag = -1, relinkSlot = -1;
+    int fileDrag = -1, browseSlot = -1;
+    bool relinking{};
+    void browse(int slot = -1, bool relink = false);
+    void systemPicker(int slot);
     void drawFiles(Paint&);
     int drag{};
     CPoint down;

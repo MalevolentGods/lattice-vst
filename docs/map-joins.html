@@ -1,0 +1,181 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lattice · Original weave</title>
+<style>
+body{margin:20px auto;background:#061325;color:#e6eff8;font:15px system-ui;max-width:1080px}
+nav{display:flex;gap:8px;margin:0 0 20px}
+button{cursor:pointer;background:#12273e;color:inherit;font:600 14px system-ui;border:1px solid #304965;border-radius:7px;padding:9px 15px}
+button[aria-pressed=true]{background:#30e1cf;color:#061325}
+#pair{max-width:634px;margin:auto}figure{margin:0 0 18px}figcaption{margin-bottom:6px;font-weight:600}
+canvas{display:block;width:100%}
+</style>
+<nav><button>Compare</button><button>Previous</button><button>Deeper teal arc</button></nav>
+<div id="pair">
+<figure><figcaption>Previous</figcaption><canvas width="634" height="223"></canvas></figure>
+<figure><figcaption>Deeper teal arc</figcaption><canvas width="634" height="223"></canvas></figure>
+</div>
+<div id="full" hidden><canvas width="1080" height="760"></canvas></div>
+<script>
+const source=new Image(), views=document.querySelectorAll('canvas')
+const buttons=document.querySelectorAll('button')
+function show(n){
+ document.querySelector('#pair').hidden=n!==0
+ document.querySelector('#full').hidden=n===0
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',n===i))
+ const c=views[2].getContext('2d')
+ c.drawImage(source,0,0)
+ if(n===1)c.drawImage(views[0],217,86)
+ if(n===2)c.drawImage(views[1],217,86)
+}
+source.onload=()=>{
+ for(const canvas of [views[0],views[1]])canvas.getContext('2d').drawImage(source,-217,-86)
+ const c=views[1].getContext('2d')
+ c.translate(-217,-86)
+ // Keep the original screenshot everywhere except the small areas occupied by the bends.
+ const rim="#304b65"
+ const tones=["#ffa18c","#24e4d0","#d4a4ff"]
+ function height(i,j,x){
+   const phase=2*Math.PI*((Math.min(x,654)-247)/407+(i-1)/3)
+   const start=197+62*Math.sin(phase)
+   const t=Math.max(0,(x-654)/140)
+   return start+(119+i*62+j*30-start)*t*t*(3-2*t)
+ }
+ function bend(i,j,x){
+   // Round only the junction. A taper brings the curve back to the original with matching slope.
+   const radius=53, u=(x-654)/radius
+   if(Math.abs(u)>=1)return height(i,j,x)
+   let sum=0,weight=0
+   for(let d=-radius;d<=radius;d++){
+     const w=Math.exp(-.5*(d/19)**2)
+     sum+=w*height(i,j,x+d)
+     weight+=w
+   }
+   return height(i,j,x)+(sum/weight-height(i,j,x))*(1-u**4)**2
+ }
+ for(let i=0;i<3;i++){
+   c.save()
+   c.beginPath()
+   for(let x=i===1?637:625;x<707;x++){
+     const a=height(i,0,x),b=height(i,1,x)
+     const pad=x<635?5:10
+     c.rect(x,Math.floor(a-pad),1,Math.ceil(b+pad)-Math.floor(a-pad))
+   }
+   c.clip()
+   c.imageSmoothingEnabled=false;c.drawImage(source,700,170,1,1,607,100,100,180)
+   c.fillStyle=rim
+   for(let k=10;k<=13;k++)for(let l=0;l<=8;l++){
+     c.beginPath();c.arc(242+k*36.5,111+l*21.5,k%4||l%2?1.1:2.1,0,2*Math.PI);c.fill()
+   }
+   c.strokeStyle=tones[i]
+   const visible=x=>!i||(i===1?x%22<15:x%8<2)
+   function trace(from,to,fn,width,opacity){
+     c.lineWidth=width;c.globalAlpha=opacity;c.beginPath()
+     for(let x=from;x<to;x+=2){
+       if(!visible(x))continue
+       const end=Math.min(to,x+2)
+       c.moveTo(x,fn(x));c.lineTo(end,fn(end))
+     }
+     c.stroke()
+   }
+   for(let lane=-3;lane<=3;lane++){
+     trace(607,654,x=>{
+       const t=(x-247)/407
+       return (bend(i,0,x)+bend(i,1,x))/2+lane*Math.sin(Math.PI*t)*Math.sin(8.5*t+i+.12*lane)*3.8
+     },lane?1:2.3,lane?(i?.37:.62):(i?.65:.9))
+   }
+   for(let j=0;j<2;j++)trace(654,708,x=>bend(i,j,x)+(0.5-j)*(bend(i,1,x)-bend(i,0,x))*Math.max(0,1-(x-654)/28)**2,2,i?.65:.9)
+   c.globalAlpha=1
+   c.drawImage(source,645,103,1,189,645,103,1,189)
+   c.drawImage(source,606,226,102,1,606,226,102,1)
+   c.restore()
+ }
+ // Carry the hat weave down into a wider trough so both outputs sit on its rising side.
+ const start=569, low=648, depth=284
+ function hat(x,j){
+   if(x<=low){
+     const u=(x-start)/(low-start)
+     const slope=62*2*Math.PI/407*Math.cos(2*Math.PI*((start-247)/407+1/3))
+     return height(2,0,start)+(depth-height(2,0,start))*u*u*(3-2*u)+slope*(low-start)*u*(1-u)**2
+   }
+   const t=(x-low)/(800-low)
+   return depth-(depth-243-30*j)*t*t*(1.55-.55*t)
+ }
+ c.save()
+ c.beginPath()
+ for(let x=start;x<794;x++){
+   const top=Math.max(228,Math.floor(height(2,0,x)-(x<610?10:5)))
+   c.rect(x,top,1,291-top)
+ }
+ c.clip()
+ c.drawImage(source,700,170,1,1,start,214,240,78)
+ c.fillStyle=rim
+ for(let k=9;k<=15;k++)for(let l=5;l<=8;l++){
+   c.beginPath();c.arc(242+k*36.5,111+l*21.5,k%4||l%2?1.1:2.1,0,2*Math.PI);c.fill()
+ }
+ c.strokeStyle=tones[2]
+ for(let lane=-3;lane<=3;lane++){
+   c.globalAlpha=lane?.37:.65
+   c.lineWidth=lane?1:2.3
+   c.beginPath()
+   for(let x=start;x<low;x+=8){
+     const t=(x-247)/407
+     const y=hat(x,0)+lane*Math.sin(Math.PI*t)*Math.sin(8.5*t+2+.12*lane)*3.8
+     c.moveTo(x,y);c.lineTo(x+2,y+hat(x+2,0)-hat(x,0))
+   }
+   c.stroke()
+ }
+ c.globalAlpha=.65;c.lineWidth=2
+ for(let j=0;j<=1;j++){
+   c.beginPath()
+   for(let x=649;x<794;x+=8){
+     c.moveTo(x,hat(x,j));c.lineTo(x+2,hat(x+2,j))
+   }
+   c.stroke()
+ }
+ c.restore()
+ c.drawImage(source,645,230,1,62,645,230,1,62)
+ views[0].getContext('2d').drawImage(views[1],0,0)
+ // Stagger the snare trough after the hat, keeping both teal branches rising at the markers.
+ const entry=637, trough=698, bottom=217
+ function snare(x,j){
+   if(x<trough){
+     const t=(x-entry)/(trough-entry)
+     const slope=62*2*Math.PI/407*Math.cos(2*Math.PI*(entry-247)/407)
+     return height(1,0,entry)+(bottom-height(1,0,entry))*t*t*(3-2*t)
+       +slope*(trough-entry)*t*(1-t)**2
+   }
+   const t=(x-trough)/(800-trough)
+   return bottom-(bottom-181-30*j)*t*t*(1.55-.55*t)
+ }
+ c.save()
+ c.beginPath()
+ c.rect(entry,170,794-entry,53)
+ c.clip()
+ c.drawImage(source,700,170,1,1,entry,170,794-entry,53)
+ c.fillStyle=rim
+ for(let k=11;k<=15;k++)for(let l=3;l<=5;l++){
+   c.beginPath();c.arc(242+k*36.5,111+l*21.5,k%4||l%2?1.1:2.1,0,2*Math.PI);c.fill()
+ }
+ c.strokeStyle=tones[1]
+ c.lineWidth=2
+ c.globalAlpha=.65
+ for(let j=0;j<2;j++){
+   c.beginPath()
+   for(let x=j?704:638;x<794;x+=22){
+     c.moveTo(x,snare(x,j))
+     for(let a=x+1;a<=Math.min(x+16,794);a++)c.lineTo(a,snare(a,j))
+   }
+   c.stroke()
+ }
+ c.restore()
+ c.drawImage(source,645,170,1,53,645,170,1,53)
+ c.save()
+ c.beginPath();c.arc(645,226,13.2,0,2*Math.PI);c.clip()
+ c.drawImage(source,0,0)
+ c.restore()
+ buttons.forEach((b,i)=>b.onclick=()=>show(i))
+ show(0)
+}
+source.src='map-original.png'
+</script>

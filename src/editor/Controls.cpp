@@ -70,6 +70,8 @@ std::vector<CRect> Surface::panelTargets() const {
             items.emplace_back(x, y, x + 496, y + 39);
         }
         items.emplace_back(36, 94, 110, 128);
+        if (browseSlot >= 0 && !relinking)
+            items.emplace_back(614, 94, 716, 128);
         if (samples.page)
             items.emplace_back(728, 94, 811, 128);
         if ((samples.page + 1) * 12 < samples.files.size())
@@ -155,7 +157,7 @@ void Surface::onKeyboardEvent(KeyboardEvent& e) {
             focus = 0;
         assignment = {};
         browsing = settings = false;
-        relinkSlot = keyboardFile = -1;
+        browseSlot = keyboardFile = -1;
         digits.clear();
         routeError.clear();
     } else if (menu.tab >= 0 || settings || browsing || assignment.target) {
@@ -167,10 +169,7 @@ void Surface::onKeyboardEvent(KeyboardEvent& e) {
         settings = true;
         panelIndex = 0;
     } else if (e.character == 'b' || e.character == 'B') {
-        browsing = true;
-        relinkSlot = keyboardFile = -1;
-        samples.open(samples.folder);
-        panelIndex = 0;
+        browse();
     } else if (k == K::Tab) {
         auto all = controls(ctl.display.pattern.mode);
         int count = int(all.size());

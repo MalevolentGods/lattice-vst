@@ -49,6 +49,7 @@ C++ with song-relative indices and repeatable variation.
 ## Media
 
 The factory patterns and editor graphics are Lattice source and data.
+The six WAVs in `resources/samples/` are included with permission for
+redistribution in the source archive and embedded in the plug-in.
 Original test tones are source fixtures only. AAC and M4A files exercise
-rejection and recovery of older projects. No third-party sample packs
-or sibling plug-in binaries are included.
+rejection and recovery of older projects.
