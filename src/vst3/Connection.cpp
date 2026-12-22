@@ -391,6 +391,10 @@ tresult PLUGIN_API Controller::notify(IMessage* m) {
         errors[i] = read("error");
     }
     nextId = std::max(nextId, id);
+    if (gen != generation || loaded)
+        mapEdits = {};
+    for (int axis : {11, 12})
+        set(next, axis, mapEdits[axis - 11].reconcile(get(display, axis), get(next, axis)));
     display = next;
     generation = gen;
     sequence = seq;

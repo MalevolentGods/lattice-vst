@@ -1,5 +1,6 @@
 #pragma once
 #include "core/Preset.h"
+#include "editor/MapEdit.h"
 #include "engine/Engine.h"
 #include "media/SampleWorker.h"
 #include "pluginterfaces/vst/ivstparameterchanges.h"
@@ -40,6 +41,8 @@ struct Controller final : EditController, IMidiMapping {
     REFCOUNT_METHODS(EditController)
     tresult PLUGIN_API setComponentState(IBStream*) override;
     Performance display;
+    std::array<MapAxisEdit, 2> mapEdits{};
+    void finishEdit(int id);
     Activity activity;
     std::array<std::string, 6> names, status, errors, proposed, digests, references;
     bool invalidState{};

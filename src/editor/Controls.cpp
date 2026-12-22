@@ -215,7 +215,7 @@ void Surface::onKeyboardEvent(KeyboardEvent& e) {
         digits.clear();
         ctl.beginEdit(focus);
         value(focus, v);
-        ctl.endEdit(focus);
+        ctl.finishEdit(focus);
     }
     invalid();
     e.consumed = true;

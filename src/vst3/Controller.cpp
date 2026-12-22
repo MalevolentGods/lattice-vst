@@ -3,6 +3,11 @@
 #include <string>
 
 namespace lattice::plugin {
+void Controller::finishEdit(int id) {
+    if (id == 11 || id == 12)
+        mapEdits[id - 11].release();
+    endEdit(id);
+}
 tresult PLUGIN_API Controller::initialize(FUnknown* host) {
     auto result = EditController::initialize(host);
     if (result != kResultOk)

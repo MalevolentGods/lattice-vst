@@ -414,6 +414,42 @@ static void keyboard(IComponent& c, IAudioProcessor& proc, IEditController& ctl)
     key(KEY_TAB);
     key(KEY_TAB);
     key(KEY_TAB);
+    // Delay host delivery of both axis edits until after a playing snapshot.
+    Block playing;
+    playing.context({.playing = true});
+    CHECK(proc.process(playing.data) == kResultOk);
+    key(KEY_UP);
+    double x = ctl.getParamNormalized(11);
+    key(KEY_TAB);
+    key(KEY_DOWN);
+    double y = ctl.getParamNormalized(12);
+    key(KEY_TAB, kShiftKey);
+    CHECK(x > .5 && y < .5);
+    auto poll = [&] {
+        HostMessage message;
+        message.setMessageID("lattice.poll");
+        auto a = message.getAttributes();
+        a->setInt("version", 1);
+        a->setInt("generation", 1);
+        a->setInt("request", receipt.request + 1);
+        FUnknownPtr<IConnectionPoint> link(&c);
+        CHECK(link && link->notify(&message) == kResultOk);
+    };
+    poll();
+    CHECK(ctl.getParamNormalized(11) == x && ctl.getParamNormalized(12) == y);
+    auto processAxis = [&](int id, double value) {
+        RawChanges changes(id, 1, value);
+        playing.data.inputParameterChanges = &changes;
+        CHECK(proc.process(playing.data) == kResultOk);
+        poll();
+    };
+    processAxis(11, x);
+    CHECK(ctl.getParamNormalized(12) == y);
+    processAxis(12, y);
+    processAxis(11, .25);
+    processAxis(12, .75);
+    CHECK(ctl.getParamNormalized(11) == .25 && ctl.getParamNormalized(12) == .75);
+
     letter('m');
     key(KEY_UP);
     key(KEY_TAB);

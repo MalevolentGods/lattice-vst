@@ -1,5 +1,6 @@
 #include "ModuleHost.h"
 #include "Test.h"
+#include "editor/MapEdit.h"
 #include "editor/Rack.h"
 #include "media/SampleWorker.h"
 #include "pluginterfaces/gui/iplugview.h"
@@ -31,6 +32,15 @@ void test() {
     }
     CHECK(dropSlot(0, 0) == -1);
     CHECK(fileTarget(60, 480) == 0 && fileTarget(60, 510) == -1 && fileTarget(800, 630) == 5);
+    using namespace std::chrono_literals;
+    auto now = std::chrono::steady_clock::now();
+    MapAxisEdit axis;
+    axis.begin();
+    CHECK(axis.reconcile(.3, .3, now) == .3);
+    CHECK(axis.reconcile(.8, .3, now + 1s) == .8);
+    axis.release(now + 1s);
+    CHECK(axis.reconcile(.8, .4, now + 1033ms) == .8);
+    CHECK(axis.reconcile(.8, .4, now + 1200ms) == .4);
     CHECK(mapPoint(534, 197) == std::array{.5, .5});
     CHECK(mapPoint(217, 86) == std::array{0., 1.});
     Activity activity{};

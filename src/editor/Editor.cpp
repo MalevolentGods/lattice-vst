@@ -223,6 +223,8 @@ void Surface::draw(CDrawContext* c) {
 }
 void Surface::value(int id, double x) {
     x = std::clamp(x, 0., 1.);
+    if (id == 11 || id == 12)
+        ctl.mapEdits[id - 11].begin();
     set(ctl.display, id, x);
     ctl.setParamNormalized(id, x);
     ctl.performEdit(id, x);
@@ -382,10 +384,10 @@ void Surface::finish() {
     fileDrag = -1;
     hover = -1;
     if (drag == -1) {
-        ctl.endEdit(11);
-        ctl.endEdit(12);
+        ctl.finishEdit(11);
+        ctl.finishEdit(12);
     } else if (drag)
-        ctl.endEdit(drag);
+        ctl.finishEdit(drag);
     drag = 0;
 }
 void Surface::onMouseUpEvent(MouseUpEvent& e) {

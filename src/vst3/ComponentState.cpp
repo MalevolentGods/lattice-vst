@@ -52,6 +52,7 @@ tresult PLUGIN_API Controller::setComponentState(IBStream* stream) {
         Project project;
         if (!read(stream, project))
             return kResultFalse;
+        mapEdits = {};
         display = project.value;
         activePreset = project.name;
         userBank = display.origin.bank == Bank::user;
